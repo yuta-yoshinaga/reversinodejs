@@ -13,7 +13,7 @@ Run the read-only gate and review its output:
 bash .claude/skills/land-pr/scripts/merge-gate.sh <pr-number> [expected-head-sha]
 ```
 
-The gate checks that the PR head matches the expected commit, no checks are pending or failing, and that Hook Tests, Lint, Tests, and Dist In Sync passed. Other workflows report checks too, so their number proves nothing.
+The gate checks that the PR head matches the expected commit, no checks are pending or failing (a pending `renovate/stability-days` does not count: it is only the age of an update), and that Hook Tests, Lint, Tests, and Dist In Sync passed. Other workflows report checks too, so their number proves nothing.
 
 Read all review comments, including inline comments, and confirm whether outdated comments were addressed:
 

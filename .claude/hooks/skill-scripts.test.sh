@@ -40,6 +40,8 @@ elif [[ "$1 $2" == 'pr checks' ]]; then
     cancel) data=$(jq -c '.[0].bucket="cancel"' <<< "$jobs") ;;
     missing) data=$(jq -c '.[1:]' <<< "$jobs") ;;
     others) data='[{"bucket":"pass","name":"Other workflow"}]' ;;
+    aging) data=$(jq -c '.+[{"bucket":"pending","name":"renovate/stability-days"}]' <<< "$jobs") ;;
+    aging-four) data=$(jq -c '.[1:]+[{"bucket":"pending","name":"renovate/stability-days"}]' <<< "$jobs") ;;
     *) data=$jobs ;;
   esac
   printf '%s\n' "$data"
@@ -57,6 +59,8 @@ check 'merge gate SHA mismatch blocks' 1 env GH_MODE=green GH_SHA=wrong bash "$m
 check 'merge gate missing required job blocks' 1 env GH_MODE=missing GH_SHA=abc123 bash "$merge" 12 abc123
 check 'merge gate other workflow only blocks' 1 env GH_MODE=others GH_SHA=abc123 bash "$merge" 12 abc123
 check 'merge gate gh failure blocks' 1 env GH_MODE=fail GH_SHA=abc123 bash "$merge" 12 abc123
+check 'merge gate ignores the pending age of an update' 0 env GH_MODE=aging GH_SHA=abc123 bash "$merge" 12 abc123
+check 'merge gate does not count the age of an update' 1 env GH_MODE=aging-four GH_SHA=abc123 bash "$merge" 12 abc123
 check 'merge gate transient connection recovers' 0 env GH_MODE=flaky GH_SHA=abc123 bash "$merge" 12 abc123
 mutate="$repo/.claude/skills/mutation-proof/scripts/mutate.sh"
 printf 'const state = "ORIGINAL"\n' > "$TMP/sample.js"
