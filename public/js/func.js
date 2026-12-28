@@ -2,6 +2,22 @@ var reversiSetting = new ReversiSetting();
 var reversiSettingBk = reversiSetting;
 var storage = localStorage;
 
+function theme_name(name) {
+    var themes = ['Cerulean', 'Cosmo', 'Cyborg', 'Darkly', 'Flatly', 'Journal', 'Lumen', 'Paper', 'Readable', 'Sandstone', 'Simplex', 'Slate', 'Solar', 'Spacelab', 'Superhero', 'United', 'Yeti'];
+    if (themes.indexOf(name) !== -1) return name;
+    return 'Cerulean';
+}
+
+function set_theme(name) {
+    $('#theme-css').remove();
+    $('<link>', {
+        id: 'theme-css',
+        rel: 'stylesheet',
+        media: 'screen',
+        href: './css/theme/' + theme_name(name) + '/bootstrap.min.css'
+    }).appendTo('head');
+}
+
 $(document).ready(function() {
     function callbacks(obj) {
         var wait_time = 0;
@@ -133,6 +149,7 @@ $(document).ready(function() {
     var lReversiSetting = storage.getItem('appSetting-nodejs');
     if (lReversiSetting != null) reversiSetting = JSON.parse(lReversiSetting);
     else storage.setItem('appSetting-nodejs', JSON.stringify(reversiSetting));
+    reversiSetting.Theme = theme_name(reversiSetting.Theme);
     if (reversiSetting.PlayerColor1 === undefined) reversiSetting.PlayerColor1 = '#000000';
     if (reversiSetting.PlayerColor2 === undefined) reversiSetting.PlayerColor2 = '#ffffff';
     if (reversiSetting.BackGroundColor === undefined) reversiSetting.BackGroundColor = '#00ff00';
@@ -188,11 +205,8 @@ $(document).ready(function() {
             reversiSetting.MasuCnt = DEF_MASU_CNT_16_VAL;
         }
 
-        var oldTheme = reversiSetting.Theme;
-        reversiSetting.Theme = $("#mTheme .active input").val();
-        $('head link[href=".\/css\/theme\/' + oldTheme + '\/bootstrap.min.css"]').remove();
-        var addEle = '<link href=".\/css\/theme\/' + reversiSetting.Theme + '\/bootstrap.min.css" rel="stylesheet" media="screen">';
-        $('head').append(addEle);
+        reversiSetting.Theme = theme_name($('#mTheme .active input').val());
+        set_theme(reversiSetting.Theme);
 
         reversiSetting.PlayerColor1 = $('#mPlayerColor1 input').val();
         reversiSetting.PlayerColor2 = $('#mPlayerColor2 input').val();
@@ -313,10 +327,7 @@ function set_menu_ui() {
     ele = $('#mBackGroundColor input').minicolors('value', reversiSetting.BackGroundColor);
     ele = $('#mBorderColor input').attr('value', reversiSetting.BorderColor);
     ele = $('#mBorderColor input').minicolors('value', reversiSetting.BorderColor);
-    var oldTheme = reversiSetting.Theme;
-    $('head link[href=".\/css\/theme\/' + oldTheme + '\/bootstrap.min.css"]').remove();
-    var addEle = '<link href=".\/css\/theme\/' + reversiSetting.Theme + '\/bootstrap.min.css" rel="stylesheet" media="screen">';
-    $('head').append(addEle);
+    set_theme(reversiSetting.Theme);
 }
 
 function set_masu_size_squer() {
