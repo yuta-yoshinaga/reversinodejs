@@ -1,0 +1,57 @@
+# ReversiNodejs
+
+## Overview
+
+ReversiNodejs is an Express Reversi application. `src/index.ts` serves `public/` at `/` and handles `POST /FrontController` commands with `func` values `setSetting`, `reset`, and `reversiPlay`. The default port is 3000; set `PORT` to choose another port. Game state is stored in express-session's default MemoryStore and is lost when the server restarts.
+
+## Required tools
+
+- Node.js 26 and npm, as used in CI. Render's Node.js version is not pinned in this repository. Adding `.node-version` would also change Render's version, so do not add one without testing it.
+- `jq` and `python3` for repository hooks.
+
+## Commands
+
+```sh
+npm ci
+npm run build
+npm test
+node --test test/Reversi.test.js
+npm run coverage  # dist/ line and branch coverage must each be at least 80%
+npm run lint
+npm run typecheck
+npm run dist:check
+PORT=8080 npm start
+npm run dev
+for t in .claude/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done
+```
+
+## Architecture
+
+- The source uses TypeScript 3.9 `namespace` blocks with `require` and `module.exports`.
+- `Reversi` implements board state and rules. `ReversiPlay` coordinates turns, settings, CPU play, and callbacks. `ReversiAnz` holds move-analysis values. `ReversiConst` defines game constants. `ReversiHistory` records one move (color and point); `ReversiPoint` stores a coordinate. `ReversiSetting` holds game settings.
+- `ReversiPlayDelegate` forwards game events through `ReversiPlayInterface`; `ReversiPlayInterfaceImpl` creates JSON function callbacks. `CallbacksJson` contains those callbacks, `FuncsJson` represents one callback, and `ResJson` is the HTTP response shape.
+- **Commit `dist/` with source changes.** Render runs `npm install` and then `node dist/index.js`; it does not compile. After changing `src/`, run `npm run build` and include the resulting `dist/` files in the same commit. `npm run dist:check` verifies that `dist/` matches. Tests also read `dist/`, so build before running tests.
+- `src/index.ts` configures express-session with the default in-memory store. Its session secret is currently hard-coded in `src/index.ts`.
+
+## Testing
+
+`test/Reversi.test.js` covers board rules. `test/golden.test.js` plays nine games to completion and compares every response with `test/golden.json`, with `Math.random` fixed. `test/server.test.js` starts the real server. A golden test failure means behavior changed. Regenerate the fixture only for an intended behavior change with `UPDATE_GOLDEN=1 npm test`, and explain why in the commit.
+
+Lint runs Biome lint only; it does not format code. Rules disabled in `biome.json` are rules the current `src/` violates; do not disable additional rules. typescript-eslint requires TypeScript 4.8.4 or later, so it is not used here.
+
+## Git workflow
+
+- `develop` is the default branch and pull request target.
+- A push to `develop` deploys `reversinodejs-dev` at https://reversinodejs-dev.onrender.com. A push to `master` deploys production at https://reversinodejs.onrender.com and creates a tag and GitHub Release through `release-tag.yml`.
+- Commit, push, and pull request merge require an explicit instruction from the user in that session.
+- Use Conventional Commits: `<type>[optional scope]: <description>`.
+
+## Hooks and skill routing
+
+Hooks in `.claude/hooks/`: `bulk-add-guard`, `git-restore-guard`, `proc-kill-guard`, `unquoted-heredoc-backtick-guard`, `worktree-branch-guard`, `commit-sanity`, and `npm-gate`. `npm-gate` runs lint, typecheck, test, and dist:check in parallel on commit.
+
+Use the `land-pr` skill to prepare and land a pull request, the `mutation-proof` skill to show a test catches a regression, and the `vacuous-test-hunter` agent to review test assertions. TypeScript rules are in `.claude/rules/typescript.md`.
+
+## Known debt
+
+`src/index.ts` hard-codes the session secret. TypeScript 3.9 and `@types/node` 14 are old. `src/index.ts` and parts of `ReversiPlay` use `any` types.
