@@ -21,7 +21,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "homepage": "https://bitbucket.org/yuta-yoshinaga/reversinodejs#readme",
   "dependencies": {
     "cookie-parser": "^1.4.7",
