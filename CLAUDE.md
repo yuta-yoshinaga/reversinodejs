@@ -54,4 +54,4 @@ Use the `land-pr` skill to prepare and land a pull request, the `mutation-proof`
 
 ## Known debt
 
-`src/index.ts` hard-codes the session secret. TypeScript 3.9 and `@types/node` 14 are old. `src/index.ts` and parts of `ReversiPlay` use `any` types.
+`src/index.ts` hard-codes the session secret. TypeScript 3.9 and `@types/node` 14 are old. `nodemon` is pinned to 3.1.11, because 3.1.12 and later depend on a `minimatch` with a reported vulnerability; check `npm audit` before raising it. `src/index.ts` and parts of `ReversiPlay` use `any` types.
