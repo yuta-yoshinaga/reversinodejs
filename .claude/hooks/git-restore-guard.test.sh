@@ -176,6 +176,17 @@ run block 'bash -c inside find'           "find . -exec sh -c 'git restore READM
 run pass  'find that prints a restore'    'find . -exec echo git restore README.md \;'
 run pass  'xargs without git'             'ls | xargs rm -f README.md'
 
+# A redirection may follow any word without a space.
+for command in 'git restore README.md' 'git checkout -- README.md' 'git -C . checkout HEAD README.md' 'sudo -u me git restore README.md'; do
+  read -ra words <<< "$command"
+  for ((at = 0; at < ${#words[@]}; at++)); do
+    for redirection in '>/dev/null' '>>log' '<README.md' '&>/dev/null' '>log 2>&1'; do
+      shape=("${words[@]}"); shape[at]+=$redirection
+      run block 'redirect without a space' "${shape[*]}"
+    done
+  done
+done
+
 # Shapes that a review of the shared lexer found.
 run block 'redirect attached to the path'    'git restore README.md>/dev/null'
 run block 'redirect attached to the word before' 'git restore README.md>log 2>&1'
@@ -206,16 +217,39 @@ run pass  'heredoc with tabs'                $'cat <<-EOF\n\tgit restore README.
 run block 'after a heredoc with tabs'        $'cat <<-EOF\n\tx\n\tEOF\ngit restore README.md'
 run pass  'path that is a redirect target'   'git restore clean.txt > README.md'
 
-# A redirection may follow any word without a space.
-for command in 'git restore README.md' 'git checkout -- README.md' 'git -C . checkout HEAD README.md' 'sudo -u me git restore README.md'; do
-  read -ra words <<< "$command"
-  for ((at = 0; at < ${#words[@]}; at++)); do
-    for redirection in '>/dev/null' '>>log' '<README.md' '&>/dev/null' '>log 2>&1'; do
-      shape=("${words[@]}"); shape[at]+=$redirection
-      run block 'redirect without a space' "${shape[*]}"
-    done
-  done
-done
+# Shapes that a second review found.
+run block 'back through a variable'          'cd docs && ls && cd "$OLDPWD" && git restore README.md'
+run block 'back with cd -'                   'cd docs && cd - && git restore README.md'
+HOME="$TMP/docs" run block 'cd - does not go home' 'cd docs && cd - && git restore README.md'
+run pass  'echo before a shell without a pipe' "echo 'git restore README.md'; sh"
+run pass  'escaped quote in a substitution'  'echo "$(grep "\"" clean.txt)" # git restore README.md'
+run block 'trap'                             "trap 'git checkout -- README.md' EXIT; ls"
+run block 'heredoc for a shell'              $'bash <<\'EOF\'\ngit restore README.md\nEOF'
+run block 'heredoc piped to a shell'         $'cat <<\'EOF\' | bash -e\ngit restore README.md\nEOF'
+run block 'echo piped to a shell'            "echo 'git restore README.md' | bash"
+run block 'escaped substitution in bash -c'  'bash -c "out=\"\$(git restore README.md)\""'
+run block 'find -exec'                       'find . -name x -exec git restore README.md \;'
+run block 'xargs'                            'ls | xargs -n 1 git restore README.md'
+run block 'flock'                            'flock -w 5 /tmp/lock git restore README.md'
+run block 'ionice'                           'ionice -c 3 git restore README.md'
+run block 'su -c'                            "su -c 'git restore README.md'"
+run block 'quoted angle brackets before &'   'echo "<b>" & git restore README.md'
+run block 'shift with a line like its value' $'echo $((1<<2))\ngit restore README.md\n2'
+HOME="$TMP" run block 'home directory in -C' 'git -C ~/docs restore nested.txt'
+printf 'mine\n' > untracked.txt
+run block 'untracked file from another commit' 'git restore --source=HEAD untracked.txt'
+run block 'untracked file with checkout'     'git checkout HEAD -- untracked.txt'
+run block 'untracked file after a commit'    'git checkout HEAD untracked.txt'
+run pass  'untracked file without a source'  'git restore untracked.txt'
+rm untracked.txt
+run pass  'heredoc for a script file'        $'bash check.sh <<\'EOF\'\ngit restore README.md\nEOF'
+run pass  'echo piped to another command'    "echo 'git restore README.md' | cat"
+run pass  'quoted separator'                 "grep ';' git restore README.md"
+run pass  'trap without a command'           'trap - EXIT; git restore clean.txt'
+run pass  'here-string is no path'           'git restore clean.txt <<< README.md'
+run pass  'append of all output is no path'  'git restore clean.txt &>> README.md'
+run pass  'new branch with joined flags'     'git checkout -qb README.md HEAD'
+run block 'after a long text'                "echo '$(head -c 200000 /dev/zero | tr '\0' x)'; git restore README.md"
 
 # Commands aimed at another repository must be denied without running its
 # fsmonitor or clean filter, even though those hooks run during ordinary status.
@@ -264,6 +298,8 @@ cd "$TMP" || exit 1
 rmdir "$OUTSIDE"
 # Nothing in the working tree is at stake here, so another repository is fine.
 run pass 'checkout a commit in another repo' "git -C '$OTHER' checkout HEAD"
+git -C "$OTHER" update-ref refs/remotes/origin/feature HEAD
+run pass 'switch to a remote branch in another repo' "git -C '$OTHER' checkout feature"
 run pass 'unstage in another repo' "git -C '$OTHER' restore --staged f.txt"
 # A branch that so far exists only on the remote is switched to, not restored.
 git -C "$OTHER" update-ref refs/remotes/origin/topic HEAD

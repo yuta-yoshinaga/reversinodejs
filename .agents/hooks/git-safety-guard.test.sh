@@ -127,6 +127,15 @@ for c in 'command -v git push' "echo 'see \$(git push)'" $'cat <<\\EOF > n.md\ng
   run_case "allow" "$c" "allow: $c"
 done
 
+# Shapes that a second review found.
+for c in "trap 'git push' EXIT" $'bash <<\'EOF\'\ngit push\nEOF' "echo 'git push' | sh" 'echo "<b>" & git push' '/usr/bin/git push "x' \
+  $'echo $\'\\\\\'\ngit push'; do
+  run_case "deny" "$c" "deny: $c"
+done
+for c in 'git checkout develop &>> log' 'git checkout -qb new develop' $'echo $\'\\\\\'\n# git push later\nls' "grep ';' git push"; do
+  run_case "allow" "$c" "allow: $c"
+done
+
 for c in 'find . -exec git push \;' 'find . -exec echo {} \; -exec git push \;' 'xargs -n 1 git push' 'echo x | xargs git stash'; do
   run_case "deny" "$c" "deny: $c"
 done

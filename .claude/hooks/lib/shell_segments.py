@@ -6,9 +6,17 @@ import shlex
 
 
 _DELIMS = ";&|()\n"
+_SHELLS = {"bash", "sh", "dash", "zsh", "ksh", "su"}
+_SHELL = r"(?:\S*/)?(?:bash|sh|dash|zsh|ksh)(?:\s+-\S+)*\s*"
+_READS_HEREDOC = re.compile(rf"(?:^|[;&|(\s]){_SHELL}$")
+_PIPES_TO_SHELL = re.compile(rf"\|\s*{_SHELL}(?:$|[;&|)])")
+# Operators inside quotes are text. They get these stand-ins until the words are split.
+_HIDDEN = {ord(c): 0xE010 + i for i, c in enumerate(_DELIMS + "<>")}
+_SHOWN = {stand_in: c for c, stand_in in _HIDDEN.items()}
 
 
-def _heredocs(source):
+def _heredocs(source, scripts):
+    """Remove the texts of heredocs. Collect those that a shell runs."""
     lines = source.splitlines(keepends=True)
     out = []
     i = 0
@@ -17,10 +25,15 @@ def _heredocs(source):
         line = lines[i]
         i += 1
         out.append(line)
-        specs = [(bool(m.group(1)), m.group(2) or m.group(3) or m.group(4).replace("\\", "")) for m in declaration.finditer(line)]
-        for tabs, marker in specs:
+        for m in declaration.finditer(line):
+            before = line[:m.start()]
+            if before.count("((") > before.count("))"):
+                continue  # a shift in arithmetic
+            tabs, marker = bool(m.group(1)), m.group(2) or m.group(3) or m.group(4).replace("\\", "")
             end = next((j for j in range(i, len(lines)) if (lines[j].lstrip("\t") if tabs else lines[j]).rstrip("\r\n") == marker), None)
             if end is not None:
+                if _READS_HEREDOC.search(before) or _PIPES_TO_SHELL.search(line[m.end():]):
+                    scripts.append("".join(lines[i:end]))
                 out.extend("\n" if lines[j].endswith("\n") else "" for j in range(i, end))
                 out.append("\n" if lines[end].endswith("\n") else "")
                 i = end + 1
@@ -51,9 +64,9 @@ def _closing(source, start):
     raise ValueError("unclosed substitution")
 
 
-def _prepare(source, substitutions):
-    """Make the source readable for shlex. Collect the commands that a double quoted text runs."""
-    source = _heredocs(source)
+def _prepare(source, texts):
+    """Make the source readable for shlex. Collect the texts inside it that run as commands."""
+    source = _heredocs(source, texts)
     out = []
     state = None
     word = False
@@ -62,7 +75,7 @@ def _prepare(source, substitutions):
     while i < len(source):
         c = source[i]
         if state == "single":
-            out.append(c)
+            out.append(c.translate(_HIDDEN))
             if c == "'":
                 state = None
             i += 1
@@ -72,8 +85,8 @@ def _prepare(source, substitutions):
                 i += 2
                 continue
             if c == "\\" and i + 1 < len(source):
-                # An escaped quote does not end the string.
-                out.append(source[i:i + 2])
+                # An escaped quote does not end the string. shlex would keep the backslash before $ and `.
+                out.append(source[i + 1] if source[i + 1] in "$`" else source[i:i + 2].translate(_HIDDEN))
                 i += 2
                 continue
             if c == "`" or (source.startswith("$(", i) and not source.startswith("$((", i)):
@@ -81,11 +94,11 @@ def _prepare(source, substitutions):
                 end = source.find("`", start) if c == "`" else _closing(source, start)
                 if end < 0:
                     raise ValueError("unclosed substitution")
-                substitutions.append(source[start:end])
-                out.append(source[i:end + 1].replace("\\", "\\\\").replace('"', '\\"'))
+                texts.append(source[start:end])
+                out.append(source[i:end + 1].translate(_HIDDEN).replace("\\", "\\\\").replace('"', '\\"'))
                 i = end + 1
                 continue
-            out.append(c)
+            out.append(c.translate(_HIDDEN))
             if c == '"':
                 state = None
             i += 1
@@ -95,7 +108,7 @@ def _prepare(source, substitutions):
             continue
         if c == "\\" and i + 1 < len(source):
             # An escaped quote or # outside quotes is an ordinary character.
-            out.append(source[i:i + 2])
+            out.append(source[i:i + 2].translate(_HIDDEN))
             word = True
             number = False
             i += 2
@@ -116,7 +129,7 @@ def _prepare(source, substitutions):
                     i += 1
             else:
                 raise ValueError("unclosed ANSI quote")
-            out.append('"' + "".join(quoted).replace('"', '\\"') + '"')
+            out.append('"' + "".join(quoted).translate(_HIDDEN).replace("\\", "\\\\").replace('"', '\\"') + '"')
             word = True
             number = False
             continue
@@ -151,9 +164,9 @@ def _prepare(source, substitutions):
     return "".join(out)
 
 
-def _lex(source, substitutions):
+def _lex(source, texts):
     """Return shell words and delimiter tokens in source order."""
-    source = _prepare(source, substitutions)
+    source = _prepare(source, texts)
     # Parentheses inside arithmetic expansions are part of a word, not shell
     # command-group delimiters. Hide just those punctuation characters.
     masked = []
@@ -194,7 +207,7 @@ def _lex(source, substitutions):
     # Remove redirect words and their separate targets, preserving separators.
     cleaned = []
     skip_target = False
-    redirect = re.compile(r"^(?:\d*>>?|\d*<|&>)")
+    redirect = re.compile(r"^(?:\d*>>?|\d*<<<|\d*<<-?|\d*<|&>>?)")
     for token in joined:
         if token and all(c in _DELIMS for c in token):
             cleaned.append(token); skip_target = False
@@ -218,14 +231,14 @@ _PREFIXES = {
     "time": {"-f", "-o"},
     "exec": {"-a"},
     "stdbuf": {"-i", "-o", "-e"},
+    "ionice": {"-c", "-n", "-p"},
+    "flock": {"-w", "-E"},
+    "xargs": {"-a", "-d", "-E", "-I", "-L", "-n", "-P", "-s"},
     "nohup": set(),
     "setsid": set(),
     "command": set(),
-    "xargs": {"-a", "-d", "-E", "-I", "-L", "-n", "-P", "-s"},
 }
 _KEYWORDS = {"!", "{", "if", "then", "else", "elif", "while", "until", "do"}
-_SHELLS = {"bash", "sh", "dash", "zsh", "ksh"}
-_FIND_RUNS = {"-exec", "-execdir", "-ok", "-okdir"}
 
 
 def _without_prefix(words):
@@ -240,8 +253,8 @@ def _without_prefix(words):
                 if name == "command" and words[i] in {"-v", "-V"}:
                     return []  # only looks for the command
                 i += 2 if words[i] in _PREFIXES[name] else 1
-            if name == "timeout":
-                i += 1  # the duration
+            if name in {"timeout", "flock"}:
+                i += 1  # the duration, or the lock file
         else:
             break
     return words[i:]
@@ -265,65 +278,107 @@ def _shell_command(args):
 
 
 def _cd(args, cwd):
+    """Return the directory after a cd, or None when only the shell knows it."""
+    if "-" in args:
+        return None
     args = [arg for arg in args if not arg.startswith("-")]
     target = args[0] if args else "~"
     if target == "$(git rev-parse --show-toplevel)":
         top = cwd
         while not os.path.exists(os.path.join(top, ".git")):
             if top == os.path.dirname(top):
-                return cwd
+                return None
             top = os.path.dirname(top)
         return top
     path = os.path.abspath(os.path.join(cwd, os.path.expanduser(target)))
-    return path if os.path.isdir(path) else cwd
+    return path if os.path.isdir(path) else None
+
+
+def _inner_text(name, args, piped):
+    """Return the text that a command runs as commands, or None. piped is the command that writes to it."""
+    if name == "eval":
+        return " ".join(args)
+    if name == "trap":
+        text = next((arg for arg in args if not arg.startswith("-")), None)
+        return text if len(args) > 1 else None
+    if name in _SHELLS:
+        text = _shell_command(args)
+        if text is None and piped and piped[0] in {"echo", "printf"} and all(arg.startswith("-") for arg in args):
+            text = " ".join(piped[1])
+        return text
+    return None
+
+
+def _find_runs(args):
+    """Return the words of each command that find runs."""
+    runs = []
+    for i, arg in enumerate(args):
+        if arg in {"-exec", "-execdir", "-ok", "-okdir"}:
+            words = args[i + 1:]
+            words = _without_prefix(words[:words.index(";")] if ";" in words else words)
+            if words:
+                runs.append(words)
+    return runs
+
+
+def _run_by_find(words, directory, depth):
+    name, args = os.path.basename(words[0]), words[1:]
+    text = _inner_text(name, args, None)
+    return [(name, args, directory)] if text is None else commands(text, directory, depth + 1)
 
 
 def commands(source, cwd, depth=0):
     """Return (name, arguments, directory) of each command, in the order of the source.
 
-    It follows cd, and looks into subshells, `bash -c`, eval, find -exec and
-    command substitutions. It raises ValueError for a source that it cannot read.
-    Known limits: `cd -`, `cd $VAR`, aliases, functions, script files, and
-    arguments that xargs or find fills in.
+    It follows cd, and looks into subshells, `bash -c`, eval, trap, command
+    substitutions, and texts that a shell reads from a heredoc or from echo.
+    After a cd that it cannot follow, it returns the command once for each
+    directory seen so far. It raises ValueError for a source that it cannot read.
+    Known limits: aliases, functions, script files, other languages, and the
+    paths that xargs or find add.
     """
     if depth > 4:
         raise ValueError("nested too deeply")
-    substitutions = []
+    texts = []
     found = []
-    visited = [cwd]
+    here = [cwd]  # where the next command may run
+    seen = [cwd]
     outer = []  # the directories outside the open parentheses
     words = []
-    for token in _lex(source, substitutions) + ["\n"]:
+    piped = None
+    for token in _lex(source, texts) + ["\n"]:
         if not token or any(c not in _DELIMS for c in token):
-            words.append(token)
+            words.append(token.translate(_SHOWN))
             continue
         words = _without_prefix(words)
-        # The `;` that ends an -exec looks like the end of the command, so the
-        # next -exec of the same find starts the words after it.
-        if words and (words[0] in _FIND_RUNS or os.path.basename(words[0]) == "find"):
-            run = next((i for i, word in enumerate(words) if word in _FIND_RUNS), None)
-            if run is not None:
-                words = _without_prefix(words[run + 1:])
+        last = None
         if words:
             name, args = os.path.basename(words[0]), words[1:]
-            text = _shell_command(args) if name in _SHELLS else " ".join(args) if name == "eval" else None
+            last = (name, args)
+            for run in _find_runs(args) if name == "find" else []:
+                for directory in here:
+                    found += _run_by_find(run, directory, depth)
+            text = _inner_text(name, args, piped)
             if name == "cd":
-                cwd = _cd(args, cwd)
-                visited.append(cwd)
+                targets = [_cd(args, directory) for directory in here]
+                here = list(seen) if None in targets else targets
+                seen = list(dict.fromkeys(seen + here))
             elif text is not None:
-                found += commands(text, cwd, depth + 1)
+                for directory in here:
+                    found += commands(text, directory, depth + 1)
             else:
-                found.append((name, args, cwd))
+                found += [(name, args, directory) for directory in here]
         words = []
+        piped = last if token == "|" else None
         # Adjacent delimiters arrive as one token.
         for c in token:
             if c == "(":
-                outer.append(cwd)
+                outer.append(here)
             elif c == ")" and outer:
-                cwd = outer.pop()
-    # Where a substitution stands is not known here, so take each directory.
-    for text in substitutions:
-        for directory in dict.fromkeys(visited):
+                here = outer.pop()
+    # Where these texts stand is not known here, so take each directory.
+    for text in texts:
+        for directory in seen:
             found += commands(text, directory, depth + 1)
     return found
 
@@ -334,6 +389,11 @@ def git_call(args, cwd):
     i = 0
     while i < len(args) and args[i].startswith("-"):
         if args[i] == "-C" and i + 1 < len(args):
-            cwd = os.path.abspath(os.path.join(cwd, args[i + 1]))
+            cwd = os.path.abspath(os.path.join(cwd, os.path.expanduser(args[i + 1])))
         i += 2 if args[i] in valued else 1
     return cwd, args[i] if i < len(args) else "", args[i + 1:]
+
+
+def takes_new_branch(arg):
+    """Tell whether the word after this checkout option names a new branch, as after -b or -qb."""
+    return arg == "--orphan" or re.fullmatch(r"-[a-zA-Z]*[bB]", arg) is not None

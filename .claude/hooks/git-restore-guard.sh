@@ -45,9 +45,11 @@ if ! command -v python3 >/dev/null 2>&1; then
   fi
   exit 0
 fi
-python3 -I -B - "$cmd" "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/shell_segments.py" <<'PY'
+# The command comes through a file descriptor, because a long one does not fit into an argument.
+python3 -I -B - "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/shell_segments.py" 3< <(printf '%s' "$cmd") <<'PY'
 import importlib.util, json, os, re, subprocess, sys
-source, parser_path = sys.argv[1:]
+parser_path = sys.argv[1]
+with open(3, encoding='utf-8', errors='replace') as text: source = text.read()
 def deny(reason):
     print(json.dumps({'hookSpecificOutput': {'hookEventName':'PreToolUse','permissionDecision':'deny','permissionDecisionReason':reason}}))
 spec = importlib.util.spec_from_file_location('shell_segments', parser_path)
@@ -61,7 +63,9 @@ except Exception:
     if re.search(fallback, source): deny('Blocked: could not parse a restore or checkout command safely.')
     else: print('{}')
     sys.exit(0)
-def status(path, root):
+def status(path, root, untracked):
+    # Only a path from a commit can overwrite an untracked file.
+    files = '--untracked-files=' + ('all' if untracked else 'no')
     try:
         target_common = subprocess.run(['git','-C',root,'rev-parse','--git-common-dir'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
         hook_common = subprocess.run(['git','rev-parse','--git-common-dir'],cwd=hook_cwd,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
@@ -73,9 +77,9 @@ def status(path, root):
             if target_dir != hook_dir:
                 deny('Blocked: this path is in a different repository and cannot be inspected safely; use `git stash push -- <path>` to preserve and restore the work.')
                 sys.exit(0)
-        result = subprocess.run(['git','-C',root,'-c','core.fsmonitor=false','status','--porcelain','--untracked-files=no','--',path],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+        result = subprocess.run(['git','-C',root,'-c','core.fsmonitor=false','status','--porcelain',files,'--',path],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
         if result.returncode == 0: return bool(result.stdout.strip())
-        retry = subprocess.run(['git','-c','core.fsmonitor=false','status','--porcelain','--untracked-files=no','--',path],cwd=hook_cwd,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+        retry = subprocess.run(['git','-c','core.fsmonitor=false','status','--porcelain',files,'--',path],cwd=hook_cwd,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
         if retry.returncode == 0: return bool(retry.stdout.strip())
         inside = subprocess.run(['git','rev-parse','--is-inside-work-tree'],cwd=hook_cwd,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode == 0
         return inside
@@ -84,7 +88,7 @@ for name, args, cwd in commands:
     if name!='git': continue
     root, op, a = module.git_call(args, cwd)
     if op not in {'restore','checkout'}: continue
-    paths=[]
+    paths=[]; from_commit=False
     if op=='restore':
         staged=worktree=False; j=0
         while j<len(a):
@@ -92,21 +96,25 @@ for name, args, cwd in commands:
             if x=='--': paths.extend(a[j:]); break
             if x=='--staged': staged=True
             elif x=='--worktree': worktree=True
-            elif x=='--source': j+=1
+            elif x=='--source': from_commit=True; j+=1
+            elif x.startswith('--source='): from_commit=True
             elif x.startswith('-') and not x.startswith('--'):
                 flags, source_flag, ref = x.partition('s')
                 staged |= 'S' in flags; worktree |= 'W' in flags
+                from_commit |= bool(source_flag)
                 if source_flag and not ref: j+=1
             elif not x.startswith('-'): paths.append(x)
         if staged and not worktree: continue
     else:
-        if '--' in a: paths=a[a.index('--')+1:]
+        if '--' in a:
+            paths=a[a.index('--')+1:]
+            from_commit=any(not x.startswith('-') for x in a[:a.index('--')])
         else:
             positional=[]; j=0; skip=False
             while j<len(a):
                 x=a[j]
                 if skip: skip=False; j+=1; continue
-                if x in {'-b','-B','--orphan'}: skip=True; j+=1; continue
+                if module.takes_new_branch(x): skip=True; j+=1; continue
                 if x.startswith('-'): j+=1; continue
                 positional.append(x); j+=1
             if positional:
@@ -116,8 +124,9 @@ for name, args, cwd in commands:
                     remote=subprocess.run(['git','-C',root,'for-each-ref','refs/remotes/*/'+positional[0]],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
                     resolves=bool(remote.stdout.strip())
                 paths=positional[1:] if resolves else positional
+                from_commit=resolves and len(positional)>1
             if any(x=='--force' or (x.startswith('-') and not x.startswith('--') and 'f' in x and not x.startswith(('-b','-B'))) for x in a): paths+=[':/']
-    if any(status(path,root) for path in paths):
+    if any(status(path,root,from_commit) for path in paths):
         deny('Blocked: this restore or checkout would overwrite tracked uncommitted changes.')
         sys.exit(0)
 print('{}')

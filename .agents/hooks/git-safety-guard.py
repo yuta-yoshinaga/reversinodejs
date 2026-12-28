@@ -93,7 +93,7 @@ def check_git(args, cwd):
             if skip_next:
                 skip_next = False
                 continue
-            if arg in {"-b", "-B", "--orphan"}:
+            if PARSER.takes_new_branch(arg):
                 skip_next = True
                 continue
             if arg.startswith("-"):
@@ -134,8 +134,9 @@ def parse_and_check(command_line):
         commands = []
         for part in re.split(r"[;&|()\n]+", command_line):
             words = part.split()
-            if "git" in words:
-                commands.append(("git", words[words.index("git") + 1 :], cwd))
+            names = [os.path.basename(word) for word in words]
+            if "git" in names:
+                commands.append(("git", words[names.index("git") + 1 :], cwd))
 
     for name, args, directory in commands:
         if name == "git":
