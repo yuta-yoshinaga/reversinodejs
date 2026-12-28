@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const crypto = require('node:crypto');
 
 const ROOT = path.join(__dirname, '..');
 const TWO_PLAYERS = JSON.stringify({ Mode: 1, Type: 0, Player: 1, Assist: 0, GameSpd: 0, EndAnim: 0, MasuCntMenu: 1, MasuCnt: 8 });
@@ -21,10 +22,12 @@ function freePort() {
   });
 }
 
-test.before(async () => {
+async function startServer(env = {}) {
   const port = await freePort();
   base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ['dist/index.js'], { cwd: ROOT, env: { ...process.env, PORT: String(port) } });
+  const childEnv = { ...process.env };
+  delete childEnv.SESSION_SECRET;
+  server = spawn(process.execPath, ['dist/index.js'], { cwd: ROOT, env: { ...childEnv, ...env, PORT: String(port) } });
   await new Promise((resolve, reject) => {
     let output = '';
     const timer = setTimeout(() => reject(new Error(`no start within 10 s: ${output}`)), 10000);
@@ -42,9 +45,15 @@ test.before(async () => {
       reject(new Error(`exit ${code}: ${output}`));
     });
   });
-});
+}
 
-test.after(() => server.kill());
+test.afterEach(async () => {
+  if (server && server.exitCode === null) {
+    server.kill();
+    await new Promise((resolve) => server.once('exit', resolve));
+  }
+  server = undefined;
+});
 
 async function send(fields, cookie) {
   const response = await fetch(`${base}/FrontController`, {
@@ -53,8 +62,8 @@ async function send(fields, cookie) {
     headers: cookie ? { cookie } : {},
   });
   assert.equal(response.status, 200);
-  const session = response.headers.getSetCookie().map((value) => value.split(';')[0])[0];
-  return { cookie: session ?? cookie, body: await response.json() };
+  const setCookie = response.headers.getSetCookie().map((value) => value.split(';')[0])[0];
+  return { cookie: setCookie ?? cookie, setCookie, body: await response.json() };
 }
 
 // A new game draws the board twice, so count each drawn square once.
@@ -63,13 +72,53 @@ function discs(body) {
   return [...new Set(drawn.map((call) => `${call.Param1},${call.Param2}=${call.Param3}`))].sort();
 }
 
+function signedCookie(secret, sid) {
+  const sig = crypto.createHmac('sha256', secret).update(sid).digest('base64').replace(/=+$/, '');
+  return `connect.sid=${encodeURIComponent(`s:${sid}.${sig}`)}`;
+}
+
+function cookieParts(cookie) {
+  const value = decodeURIComponent(cookie.split(';')[0].slice('connect.sid='.length));
+  const match = /^s:(.+)\.([^.]*)$/.exec(value);
+  assert.ok(match, `invalid session cookie: ${cookie}`);
+  return { sid: match[1], sig: match[2] };
+}
+
+test('a cookie signed with a guessed secret is not accepted', async () => {
+  await startServer();
+  const started = await send({ func: 'setSetting', para: TWO_PLAYERS });
+  const authentic = await send({ func: 'reversiPlay', y: 2, x: 4 }, started.cookie);
+  assert.equal(authentic.setCookie, undefined);
+
+  const { sid } = cookieParts(started.cookie);
+  const forged = await send({ func: 'reversiPlay', y: 2, x: 3 }, signedCookie('secret', sid));
+  assert.notEqual(forged.cookie, signedCookie('secret', sid));
+  assert.notEqual(cookieParts(forged.cookie).sid, sid);
+});
+
+test('SESSION_SECRET signs the session', async () => {
+  await startServer({ SESSION_SECRET: 'known-value' });
+  const started = await send({ func: 'setSetting', para: TWO_PLAYERS });
+  const { sid, sig } = cookieParts(started.cookie);
+  assert.equal(sig, cookieParts(signedCookie('known-value', sid)).sig);
+});
+
+test('an empty SESSION_SECRET uses a generated secret', async () => {
+  await startServer({ SESSION_SECRET: '' });
+  const started = await send({ func: 'setSetting', para: TWO_PLAYERS });
+  const { sid, sig } = cookieParts(started.cookie);
+  assert.notEqual(sig, cookieParts(signedCookie('', sid)).sig);
+});
+
 test('serves the page', async () => {
+  await startServer();
   const response = await fetch(`${base}/`);
   assert.equal(response.status, 200);
   assert.match(await response.text(), /<html/i);
 });
 
 test('starts a game and keeps it in the session', async () => {
+  await startServer();
   const started = await send({ func: 'setSetting', para: TWO_PLAYERS });
   assert.equal(started.body.Auth, '[SUCCESS]');
   assert.deepEqual(discs(started.body), ['3,3=1', '3,4=2', '4,3=2', '4,4=1']);
@@ -83,6 +132,7 @@ test('starts a game and keeps it in the session', async () => {
 });
 
 test('refuses a move on a square that is not legal', async () => {
+  await startServer();
   const { cookie } = await send({ func: 'setSetting', para: TWO_PLAYERS });
   const { body } = await send({ func: 'reversiPlay', y: 0, x: 0 }, cookie);
   assert.deepEqual(
@@ -92,6 +142,7 @@ test('refuses a move on a square that is not legal', async () => {
 });
 
 test('refuses a move outside the largest board', async () => {
+  await startServer();
   const para = JSON.stringify({ ...JSON.parse(TWO_PLAYERS), MasuCntMenu: 5, MasuCnt: 16 });
   const { cookie } = await send({ func: 'setSetting', para });
   for (const [y, x] of [[16, 0], [0, 16]]) {

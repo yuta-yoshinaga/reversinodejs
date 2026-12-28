@@ -31,7 +31,7 @@ for t in .claude/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done
 - `Reversi` implements board state and rules. `ReversiPlay` coordinates turns, settings, CPU play, and callbacks. `ReversiAnz` holds move-analysis values. `ReversiConst` defines game constants. `ReversiHistory` records one move (color and point); `ReversiPoint` stores a coordinate. `ReversiSetting` holds game settings.
 - `ReversiPlayDelegate` forwards game events through `ReversiPlayInterface`; `ReversiPlayInterfaceImpl` creates JSON function callbacks. `CallbacksJson` contains those callbacks, `FuncsJson` represents one callback, and `ResJson` is the HTTP response shape.
 - **Commit `dist/` with source changes.** Render runs `npm install` and then `node dist/index.js`; it does not compile. After changing `src/`, run `npm run build` and include the resulting `dist/` files in the same commit. `npm run dist:check` verifies that `dist/` matches. Tests also read `dist/`, so build before running tests.
-- `src/index.ts` configures express-session with the default in-memory store. Its session secret is currently hard-coded in `src/index.ts`.
+- `src/index.ts` configures express-session with the default in-memory store; `SESSION_SECRET` sets the session secret, and an unset or empty value generates a new secret at each startup.
 
 ## Testing
 
@@ -54,4 +54,4 @@ Use the `land-pr` skill to prepare and land a pull request, the `mutation-proof`
 
 ## Known debt
 
-`src/index.ts` hard-codes the session secret. TypeScript 3.9 and `@types/node` 14 are old. `nodemon` is pinned to 3.1.11, because 3.1.12 and later depend on a `minimatch` with a reported vulnerability; check `npm audit` before raising it. `src/index.ts` and parts of `ReversiPlay` use `any` types.
+TypeScript 3.9 and `@types/node` 14 are old. `nodemon` is pinned to 3.1.11, because 3.1.12 and later depend on a `minimatch` with a reported vulnerability; check `npm audit` before raising it. `src/index.ts` and parts of `ReversiPlay` use `any` types.
