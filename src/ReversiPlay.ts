@@ -264,6 +264,19 @@ namespace ReversiPlayWrap {
           else tmpMsg2 = "プレイヤー2の勝ちです。";
         }
         msgStr = tmpMsg1 + tmpMsg2;
+        this.gameResult(
+          blk == whi
+            ? ReversiConst.REVERSI_STS_NONE
+            : blk > whi
+            ? ReversiConst.REVERSI_STS_BLACK
+            : ReversiConst.REVERSI_STS_WHITE,
+          this.mSetting.mMode == ReversiConst.DEF_MODE_ONE
+            ? this.mSetting.mPlayer
+            : 0,
+          this.mSetting.mMode == ReversiConst.DEF_MODE_ONE
+            ? this.mSetting.mType
+            : 0
+        );
         this.viewMsgDlg("ゲーム終了", msgStr);
 
         if (this.mSetting.mEndAnim == ReversiConst.DEF_END_ANIM_ON) {
@@ -918,6 +931,18 @@ namespace ReversiPlayWrap {
     private curStsMsg(text: string): void {
       if (this.mDelegate != null && this.mCallbacks != null) {
         this.mCallbacks.Funcs.push(this.mDelegate.curStsMsg(text));
+      }
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////
+    /**	@brief			ゲーム結果メッセージ
+     *	@fn         private gameResult(winner: number, player: number, level: number): void
+     *	@return		ありません
+     */
+    ////////////////////////////////////////////////////////////////////////////////
+    private gameResult(winner: number, player: number, level: number): void {
+      if (this.mDelegate != null && this.mCallbacks != null) {
+        this.mCallbacks.Funcs.push(this.mDelegate.gameResult(winner, player, level));
       }
     }
 

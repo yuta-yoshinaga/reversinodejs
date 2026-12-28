@@ -104,6 +104,10 @@ namespace ReversiPlayDelegateWrap {
       return this.impl.curStsMsg(text);
     }
 
+    public gameResult(winner: number, player: number, level: number): typeof FuncsJson {
+      return this.impl.gameResult(winner, player, level);
+    }
+
     ////////////////////////////////////////////////////////////////////////////////
     /**	@brief			現在のステータスコールバック
      *	@fn				  wait(time : number): void

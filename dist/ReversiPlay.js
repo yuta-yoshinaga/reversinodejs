@@ -189,6 +189,15 @@ var ReversiPlayWrap;
                         tmpMsg2 = "プレイヤー2の勝ちです。";
                 }
                 msgStr = tmpMsg1 + tmpMsg2;
+                this.gameResult(blk == whi
+                    ? ReversiConst.REVERSI_STS_NONE
+                    : blk > whi
+                        ? ReversiConst.REVERSI_STS_BLACK
+                        : ReversiConst.REVERSI_STS_WHITE, this.mSetting.mMode == ReversiConst.DEF_MODE_ONE
+                    ? this.mSetting.mPlayer
+                    : 0, this.mSetting.mMode == ReversiConst.DEF_MODE_ONE
+                    ? this.mSetting.mType
+                    : 0);
                 this.viewMsgDlg("ゲーム終了", msgStr);
                 if (this.mSetting.mEndAnim == ReversiConst.DEF_END_ANIM_ON) {
                     this.execMessage(LC_MSG_CUR_COL, null);
@@ -613,6 +622,11 @@ var ReversiPlayWrap;
         ReversiPlay.prototype.curStsMsg = function (text) {
             if (this.mDelegate != null && this.mCallbacks != null) {
                 this.mCallbacks.Funcs.push(this.mDelegate.curStsMsg(text));
+            }
+        };
+        ReversiPlay.prototype.gameResult = function (winner, player, level) {
+            if (this.mDelegate != null && this.mCallbacks != null) {
+                this.mCallbacks.Funcs.push(this.mDelegate.gameResult(winner, player, level));
             }
         };
         ReversiPlay.prototype.wait = function (time) {
