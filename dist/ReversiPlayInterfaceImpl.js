@@ -33,6 +33,14 @@ var ReversiPlayInterfaceImplWrap;
             funcs.Param1 = text;
             return funcs;
         };
+        ReversiPlayInterfaceImpl.prototype.gameResult = function (winner, player, level) {
+            var funcs = new FuncsJson();
+            funcs.Function = "GameResult";
+            funcs.Param1 = String(winner);
+            funcs.Param2 = String(player);
+            funcs.Param3 = String(level);
+            return funcs;
+        };
         ReversiPlayInterfaceImpl.prototype.wait = function (time) {
             var funcs = new FuncsJson();
             funcs.Function = "Wait";

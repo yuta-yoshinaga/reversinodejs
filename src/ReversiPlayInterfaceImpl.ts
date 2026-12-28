@@ -117,6 +117,15 @@ namespace ReversiPlayInterfaceImplWrap {
       return funcs;
     }
 
+    public gameResult(winner: number, player: number, level: number): typeof FuncsJson {
+      let funcs = new FuncsJson();
+      funcs.Function = "GameResult";
+      funcs.Param1 = String(winner);
+      funcs.Param2 = String(player);
+      funcs.Param3 = String(level);
+      return funcs;
+    }
+
     ////////////////////////////////////////////////////////////////////////////////
     /**	@brief			現在のステータスコールバック
      *	@fn				  wait(time : number): void
