@@ -18,6 +18,7 @@ const UPDATE = process.env.UPDATE_GOLDEN === '1';
 const games = {
   'two players, 6x6': { mMode: 1, mMasuCnt: 6 },
   'two players, 8x8': { mMode: 1, mMasuCnt: 8 },
+  'two players, 16x16': { mMode: 1, mMasuCnt: 16 },
   'two players, 10x10, no assist, no end animation': { mMode: 1, mMasuCnt: 10, mAssist: 0, mEndAnim: 0 },
 };
 for (const [type, level] of ['easy', 'normal', 'hard'].entries()) {

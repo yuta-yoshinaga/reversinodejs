@@ -90,3 +90,12 @@ test('refuses a move on a square that is not legal', async () => {
     [['ViewMsgDlg', 'エラー', 'そのマスには置けません。']]
   );
 });
+
+test('refuses a move outside the largest board', async () => {
+  const para = JSON.stringify({ ...JSON.parse(TWO_PLAYERS), MasuCntMenu: 5, MasuCnt: 16 });
+  const { cookie } = await send({ func: 'setSetting', para });
+  for (const [y, x] of [[16, 0], [0, 16]]) {
+    const { body } = await send({ func: 'reversiPlay', y, x }, cookie);
+    assert.deepEqual(body.Callbacks.Funcs.map((call) => call.Function), ['ViewMsgDlg'], `${y},${x}`);
+  }
+});

@@ -115,3 +115,40 @@ test('the game ends only when neither color can move', () => {
   assert.equal(board.getGameEndSts(), 1);
   assert.equal(board.getBetCnt(BLACK), 64);
 });
+
+// The arrays hold 16 x 16 squares, so only the largest board reaches their end.
+test('a square outside the board is refused on every size', () => {
+  for (const size of [6, 8, 16]) {
+    for (const [y, x] of [[size, 0], [0, size], [size, size], [-1, 0], [0, -1], [1.5, 0], [0, 1.5], [NaN, 0], [Infinity, 0]]) {
+      const board = boardOf(size);
+      const before = rows(board, size);
+      const name = `${size}x${size} at ${y},${x}`;
+      assert.equal(board.getMasuStsEna(BLACK, y, x), 0, name);
+      assert.equal(board.setMasuSts(BLACK, y, x), ILLEGAL, name);
+      assert.deepEqual(rows(board, size), before, name);
+      assert.equal(board.getHistoryCnt(), 0, name);
+    }
+  }
+});
+
+test('the getters answer outside the board as documented', () => {
+  const board = boardOf(16);
+  for (const [y, x] of [[16, 0], [0, 16]]) {
+    assert.equal(board.getMasuSts(y, x), -1);
+    assert.equal(board.getMasuStsOld(y, x), -1);
+    assert.equal(board.getMasuStsCnt(BLACK, y, x), -1);
+    assert.equal(board.getPassEna(BLACK, y, x), 0);
+    assert.equal(board.getPointAnz(BLACK, y, x), null);
+  }
+  assert.equal(board.getHistory(256), null);
+  assert.equal(board.getPoint(BLACK, 256), null);
+});
+
+test('the last square and the largest size are still inside', () => {
+  const board = boardOf();
+  assert.equal(board.setMasuCnt(16), DONE);
+  assert.equal(board.setMasuCnt(17), ILLEGAL);
+  assert.equal(board.getMasuSts(15, 15), 0);
+  assert.notEqual(board.getHistory(255), null);
+  assert.deepEqual(legalMoves(board, BLACK, 16), ['6,8', '7,9', '8,6', '9,7']);
+});
