@@ -31,7 +31,7 @@ for t in .claude/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done
 - `Reversi` implements board state and rules. `ReversiPlay` coordinates turns, settings, CPU play, and callbacks. `ReversiAnz` holds move-analysis values. `ReversiConst` defines game constants. `ReversiHistory` records one move (color and point); `ReversiPoint` stores a coordinate. `ReversiSetting` holds game settings.
 - `ReversiPlayDelegate` forwards game events through `ReversiPlayInterface`; `ReversiPlayInterfaceImpl` creates JSON function callbacks. `CallbacksJson` contains those callbacks, `FuncsJson` represents one callback, and `ResJson` is the HTTP response shape.
 - **Commit `dist/` with source changes.** Render runs `npm install` and then `node dist/index.js`; it does not compile. After changing `src/`, run `npm run build` and include the resulting `dist/` files in the same commit. `npm run dist:check` verifies that `dist/` matches. Tests also read `dist/`, so build before running tests.
-- `src/index.ts` configures express-session with the default in-memory store; `SESSION_SECRET` sets the session secret, and an unset or empty value generates a new secret at each startup.
+- `src/index.ts` configures express-session with the default in-memory store; `SESSION_SECRET` sets the session secret, and an unset or empty value generates a new secret at each startup. It rejects cross-origin POST requests and uses secure, HTTP-only, SameSite=Lax session cookies behind the HTTPS proxy.
 
 ## Testing
 
