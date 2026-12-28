@@ -1,33 +1,72 @@
 # ReversiNodejs
-リバーシアルゴリズムをJavaScriptで実装
 
-## Description
-リバーシのアルゴリズムをJavaScriptで実装したプロジェクトです。
-フロントエンドからクリックされたマスの座標を通知されると、そのマスに置けるか否か、置いた結果のマス状況などをレスポンスするようにサーバーサイドが実装されています。
-マスの状況はセッションに保存されており、フロントエンドのGUI設定などはWeb Storageに保存されて、ゲーム開始時にフロントエンドからサーバーへ通知されます。
+[![CI](https://github.com/yuta-yoshinaga/reversinodejs/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/yuta-yoshinaga/reversinodejs/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/yuta-yoshinaga/reversinodejs)](https://github.com/yuta-yoshinaga/reversinodejs/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## Usage
-### Install
+ブラウザで遊べるリバーシです。ルールの判定と CPU の思考は、Node.js（TypeScript）で書いたサーバーが行います。
+
+**[遊んでみる](https://reversinodejs.onrender.com/)**（しばらくアクセスがないとサーバーが止まるため、最初の表示に時間がかかることがあります。止まると対局は消えます）
+
+<img src="docs/images/board.png" alt="対局中の画面" width="480">
+
+## できること
+
+- CPU との対戦（弱い・普通・強い、先手か後手を選択）と、1 台での二人対戦
+- 6×6 から 16×16 までの盤
+- 置ける場所と、裏返せる石の数の表示（アシストモード）
+- ゲームの速さと、終了時のアニメーションの切り替え
+- 石、マス、枠線の色と、17 種類のテーマの変更
+
+設定はブラウザに保存されます。設定を適用したときと、ページを再読み込みしたときは、新しい対局が始まります。
+
+## 動かし方
+
+Node.js が必要です。動作は Node.js 26 で確認しています。
+
 ```sh
 git clone https://github.com/yuta-yoshinaga/reversinodejs.git
 cd reversinodejs
-npm install
+npm ci
 npm start
 ```
 
-### Deploy
-[render live](https://reversinodejs.onrender.com/)
-[render dev](https://reversinodejs-dev.onrender.com/)
+<http://localhost:3000/> を開きます。`public/` を読み込むため、リポジトリの直下で実行してください。ポートは `PORT=8080 npm start` のように変えられます。
 
-## Future Releases
-TensorFlowを使って、AIの更新がしたい。
+## 仕組み
 
-## Contribution
-1. Fork it
-2. Create your feature branch
-3. Commit your changes
-4. Push to the branch
-5. Create new Pull Request
+ブラウザは、押されたマスの座標をサーバーに送ります。サーバーは石を置けるかを判定し、CPU の手まで進めて、描画の指示を JSON で返します。対局はサーバーのメモリ上のセッションに保存します。
 
-## License
+| 場所 | 役割 |
+|---|---|
+| `src/index.ts` | HTTP サーバーとリクエストの入口 |
+| `src/Reversi.ts` | 盤の状態とリバーシのルール |
+| `src/ReversiPlay.ts` | 対局の進行と CPU |
+| `dist/` | `src/` をコンパイルしたもの。サーバーはこれを実行します |
+| `public/` | 画面（HTML、CSS、jQuery） |
+
+## ほかの言語の版
+
+同じリバーシを、ほかの言語でも作っています。
+
+[Go](https://github.com/yuta-yoshinaga/reversigo) ／ [Ruby](https://github.com/yuta-yoshinaga/reversiruby) ／ [PHP](https://github.com/yuta-yoshinaga/reversiphp) ／ [Python](https://github.com/yuta-yoshinaga/ReversiPython) ／ [Java](https://github.com/yuta-yoshinaga/reversijava) ／ [ASP.NET Core](https://github.com/yuta-yoshinaga/ReversiAspDotNetCore)
+
+## 開発
+
+| コマンド | 内容 |
+|---|---|
+| `npm run build` | `src/` から `dist/` を作る。`src/` を変えたら、`dist/` も一緒にコミットします |
+| `npm test` | テスト |
+| `npm run lint` | 静的解析 |
+| `npm run typecheck` | 型の検査 |
+
+ほかのコマンドと開発の決まりは [CLAUDE.md](CLAUDE.md) にあります。変更は `develop` 向けの Pull Request で送ってください。
+
+| ブランチ | 反映先 |
+|---|---|
+| `develop` | [開発環境](https://reversinodejs-dev.onrender.com/) |
+| `master` | [本番環境](https://reversinodejs.onrender.com/)。[Release](https://github.com/yuta-yoshinaga/reversinodejs/releases) も作られます |
+
+## ライセンス
+
 [MIT](LICENSE)
