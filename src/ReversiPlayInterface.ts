@@ -78,6 +78,8 @@ export interface ReversiPlayInterface {
   ////////////////////////////////////////////////////////////////////////////////
   curStsMsg(text: string): typeof FuncsJson;
 
+  gameResult(winner: number, player: number, level: number): typeof FuncsJson;
+
   ////////////////////////////////////////////////////////////////////////////////
   /**	@brief			現在のステータスコールバック
    *	@fn				  wait(time : number): void

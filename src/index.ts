@@ -62,6 +62,14 @@ app.use(cookieParser());
 app.use(session(sess));
 
 app.post("/FrontController", (req, res) => {
+  if (
+    req.session.rvPlay == null &&
+    (req.body.func == "reversiPlay" || req.body.func == "reset")
+  ) {
+    // Starting a new game here would answer for the lost one; the page starts over with setSetting.
+    res.status(409).json({ Auth: "", Callbacks: { Funcs: [] } });
+    return;
+  }
   let rvPlay : typeof ReversiPlay = new ReversiPlay();
   if (req.session.rvPlay == null || req.session.rvPlay == undefined) {
     console.log("session init!");

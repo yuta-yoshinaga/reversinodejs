@@ -17,6 +17,9 @@ var ReversiPlayDelegateWrap;
         ReversiPlayDelegate.prototype.curStsMsg = function (text) {
             return this.impl.curStsMsg(text);
         };
+        ReversiPlayDelegate.prototype.gameResult = function (winner, player, level) {
+            return this.impl.gameResult(winner, player, level);
+        };
         ReversiPlayDelegate.prototype.wait = function (time) {
             return this.impl.wait(time);
         };

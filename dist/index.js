@@ -51,6 +51,11 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(session(sess));
 app.post("/FrontController", function (req, res) {
+    if (req.session.rvPlay == null &&
+        (req.body.func == "reversiPlay" || req.body.func == "reset")) {
+        res.status(409).json({ Auth: "", Callbacks: { Funcs: [] } });
+        return;
+    }
     var rvPlay = new ReversiPlay();
     if (req.session.rvPlay == null || req.session.rvPlay == undefined) {
         console.log("session init!");

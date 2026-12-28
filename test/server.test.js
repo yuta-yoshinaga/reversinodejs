@@ -91,9 +91,9 @@ test('a cookie signed with a guessed secret is not accepted', async () => {
   assert.equal(authentic.setCookie, undefined);
 
   const { sid } = cookieParts(started.cookie);
-  const forged = await send({ func: 'reversiPlay', y: 2, x: 3 }, signedCookie('secret', sid));
-  assert.notEqual(forged.cookie, signedCookie('secret', sid));
-  assert.notEqual(cookieParts(forged.cookie).sid, sid);
+  // White could play here in the real game.
+  const forged = await post({ func: 'reversiPlay', y: 2, x: 3 }, { cookie: signedCookie('secret', sid) });
+  assert.equal(forged.status, 409);
 });
 
 test('SESSION_SECRET signs the session', async () => {
@@ -178,6 +178,7 @@ test('refuses a command from another site and leaves the game alone', async () =
 
 test('accepts a command from its own page', async () => {
   await startServer();
+  const { cookie } = await send({ func: 'setSetting', para: TWO_PLAYERS });
   for (const headers of [
     {},
     { origin: base },
@@ -185,7 +186,7 @@ test('accepts a command from its own page', async () => {
     { 'sec-fetch-site': 'same-origin' },
     { 'sec-fetch-site': 'none' },
   ]) {
-    const response = await post({ func: 'reset' }, headers);
+    const response = await post({ func: 'reset' }, { cookie, ...headers });
     assert.equal(response.status, 200, JSON.stringify(headers));
   }
 });
@@ -193,9 +194,31 @@ test('accepts a command from its own page', async () => {
 test('the session cookie is secure behind the HTTPS proxy and works without it', async () => {
   await startServer();
   const attributes = async (headers) => {
-    const [cookie] = (await post({ func: 'reset' }, headers)).headers.getSetCookie();
+    const [cookie] = (await post({ func: 'setSetting', para: TWO_PLAYERS }, headers)).headers.getSetCookie();
     return cookie.split('; ').slice(1).sort();
   };
   assert.deepEqual(await attributes({ 'x-forwarded-proto': 'https' }), ['HttpOnly', 'Path=/', 'SameSite=Lax', 'Secure']);
   assert.deepEqual(await attributes({}), ['HttpOnly', 'Path=/', 'SameSite=Lax']);
+});
+
+test('answers 409 for a game that the server does not have, and starts none', async () => {
+  await startServer();
+  for (const command of [{ func: 'reversiPlay', y: 2, x: 4 }, { func: 'reset' }]) {
+    const response = await post(command, {});
+    assert.equal(response.status, 409, command.func);
+    assert.deepEqual(await response.json(), { Auth: '', Callbacks: { Funcs: [] } });
+    assert.deepEqual(response.headers.getSetCookie(), []);
+  }
+});
+
+test('a restarted server reports the lost game, and the page can start a new one', async () => {
+  await startServer();
+  const { cookie } = await send({ func: 'setSetting', para: TWO_PLAYERS });
+  server.kill();
+  await new Promise((resolve) => server.once('exit', resolve));
+  await startServer();
+  assert.equal((await post({ func: 'reversiPlay', y: 2, x: 4 }, { cookie })).status, 409);
+  const started = await send({ func: 'setSetting', para: TWO_PLAYERS }, cookie);
+  const move = await send({ func: 'reversiPlay', y: 2, x: 4 }, started.cookie);
+  assert.deepEqual(discs(move.body), ['2,4=1', '3,4=1']);
 });

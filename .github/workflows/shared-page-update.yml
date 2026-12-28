@@ -1,0 +1,32 @@
+name: Shared Page Update
+
+on:
+  schedule:
+    - cron: "43 0 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: shared-page-update-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  shared-page-update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+      - name: Update the shared page branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/shared-page-update.sh "$RUNNER_TEMP/shared-page.md"
+      - name: Update the shared page issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/shared-page-issue.sh "$RUNNER_TEMP/shared-page.md" '画面の更新が止まっています'

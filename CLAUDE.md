@@ -20,6 +20,7 @@ npm run coverage  # dist/ line and branch coverage must each be at least 80%
 npm run lint
 npm run typecheck
 npm run dist:check
+scripts/shared-page.sh check  # requires network access
 PORT=8080 npm start
 npm run dev
 for t in .claude/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done
@@ -31,12 +32,13 @@ for t in .claude/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done
 - `Reversi` implements board state and rules. `ReversiPlay` coordinates turns, settings, CPU play, and callbacks. `ReversiAnz` holds move-analysis values. `ReversiConst` defines game constants. `ReversiHistory` records one move (color and point); `ReversiPoint` stores a coordinate. `ReversiSetting` holds game settings.
 - `ReversiPlayDelegate` forwards game events through `ReversiPlayInterface`; `ReversiPlayInterfaceImpl` creates JSON function callbacks. `CallbacksJson` contains those callbacks, `FuncsJson` represents one callback, and `ResJson` is the HTTP response shape.
 - **Commit `dist/` with source changes.** Render runs `npm install` and then `node dist/index.js`; it does not compile. After changing `src/`, run `npm run build` and include the resulting `dist/` files in the same commit. `npm run dist:check` verifies that `dist/` matches. Tests also read `dist/`, so build before running tests.
-- `src/index.ts` configures express-session with the default in-memory store; `SESSION_SECRET` sets the session secret, and an unset or empty value generates a new secret at each startup. It rejects cross-origin POST requests and uses secure, HTTP-only, SameSite=Lax session cookies behind the HTTPS proxy.
+- `src/index.ts` configures express-session with the default in-memory store; `SESSION_SECRET` sets the session secret, and an unset or empty value generates a new secret at each startup. It rejects cross-origin POST requests and uses secure, HTTP-only, SameSite=Lax session cookies behind the HTTPS proxy. `reversiPlay` and `reset` return 409 when the session has no game.
+- `public/` is copied from [reversigo](https://github.com/yuta-yoshinaga/reversigo); fix shared page changes there. `scripts/shared-page.version` records the version, and update it with `scripts/shared-page.sh sync <tag>`. The only repository-specific public file is `public/check-setting.js`. Use only `features: ['GameResult']` because this server does not know other commands. Do not specify a dialect; this server speaks the current format.
 
 ## Testing
 
-`test/Reversi.test.js` covers board rules. `test/golden.test.js` plays nine games to completion and compares every response with `test/golden.json`, with `Math.random` fixed. `test/server.test.js` starts the real server. A golden test failure means behavior changed. Regenerate the fixture only for an intended behavior change with `UPDATE_GOLDEN=1 npm test`, and explain why in the commit.
-`test/page.test.js` checks the page files, theme names, and settings persistence without a browser.
+`test/Reversi.test.js` covers board rules. `test/golden.test.js` plays ten games to completion and compares every response with `test/golden.json`, with `Math.random` fixed. `test/server.test.js` starts the real server. `test/result.test.js` checks the game result event and its record parameters. A golden test failure means behavior changed. Regenerate the fixture only for an intended behavior change with `UPDATE_GOLDEN=1 npm test`, and explain why in the commit.
+`test/page.test.js` checks the shared page startup and validates saved themes, resetting invalid settings before the board starts.
 
 Lint runs Biome lint only; it does not format code. Rules disabled in `biome.json` are rules the current `src/` violates; do not disable additional rules. typescript-eslint requires TypeScript 4.8.4 or later, so it is not used here.
 
@@ -49,6 +51,7 @@ Lint runs Biome lint only; it does not format code. Rules disabled in `biome.jso
 
 ## Updates
 
+- A weekly workflow checks the latest reversigo release and opens a pull request to update the shared page. If the update stalls, it opens an issue. Closing a pull request skips that release, and updates are never merged automatically.
 - Renovate (`renovate.json`) opens pull requests against `develop` every Monday between 00:00 and 09:00 Asia/Tokyo. It waits seven days after release and does not merge updates automatically.
 - Dependabot is limited to vulnerability fixes; its configuration is managed in repository settings, so do not add `dependabot.yml`.
 - Release Actions updates need a separate pull request because their workflows cannot be tested by pull request CI.
