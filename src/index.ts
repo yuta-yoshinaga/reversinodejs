@@ -5,6 +5,9 @@ const nodeCrypto = require("crypto");
 const app = express();
 const port = process.env.PORT || 3000;
 
+// Render terminates HTTPS at its proxy.
+app.set("trust proxy", 1);
+
 // MemoryStore sessions are cleared on restart, so a generated secret is safe when SESSION_SECRET is unset.
 const sessionSecret = process.env.SESSION_SECRET || nodeCrypto.randomBytes(32).toString("hex");
 
@@ -21,12 +24,38 @@ const sess = {
   saveUninitialized: false,
   cookie: {
     httpOnly: true,
-    secure: false,
+    secure: "auto",
+    sameSite: "lax",
     maxage: 1000 * 60 * 30,
   },
 };
 
+const refuseCrossOrigin = (req, res, next) => {
+  const fetchSite = req.get("sec-fetch-site");
+  if (fetchSite !== undefined) {
+    if (fetchSite === "same-origin" || fetchSite === "none") {
+      return next();
+    }
+    return res.status(403).type("text").send("Forbidden");
+  }
+
+  const origin = req.get("origin");
+  if (origin === undefined) {
+    return next();
+  }
+
+  try {
+    if (new URL(origin).host === req.get("host")) {
+      return next();
+    }
+  } catch (error) {
+    // Invalid origins are rejected below.
+  }
+  return res.status(403).type("text").send("Forbidden");
+};
+
 app.use(express.static("public"));
+app.post("/FrontController", refuseCrossOrigin);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());

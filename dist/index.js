@@ -4,6 +4,7 @@ var session = require("express-session");
 var nodeCrypto = require("crypto");
 var app = express();
 var port = process.env.PORT || 3000;
+app.set("trust proxy", 1);
 var sessionSecret = process.env.SESSION_SECRET || nodeCrypto.randomBytes(32).toString("hex");
 var ReversiPlay = require("./ReversiPlay");
 var ReversiSetting = require("./ReversiSetting");
@@ -17,11 +18,34 @@ var sess = {
     saveUninitialized: false,
     cookie: {
         httpOnly: true,
-        secure: false,
+        secure: "auto",
+        sameSite: "lax",
         maxage: 1000 * 60 * 30,
     },
 };
+var refuseCrossOrigin = function (req, res, next) {
+    var fetchSite = req.get("sec-fetch-site");
+    if (fetchSite !== undefined) {
+        if (fetchSite === "same-origin" || fetchSite === "none") {
+            return next();
+        }
+        return res.status(403).type("text").send("Forbidden");
+    }
+    var origin = req.get("origin");
+    if (origin === undefined) {
+        return next();
+    }
+    try {
+        if (new URL(origin).host === req.get("host")) {
+            return next();
+        }
+    }
+    catch (error) {
+    }
+    return res.status(403).type("text").send("Forbidden");
+};
 app.use(express.static("public"));
+app.post("/FrontController", refuseCrossOrigin);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
