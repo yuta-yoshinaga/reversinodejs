@@ -1,8 +1,12 @@
 const express = require("express");
 const cookieParser = require('cookie-parser');
 const session = require("express-session");
+const nodeCrypto = require("crypto");
 const app = express();
 const port = process.env.PORT || 3000;
+
+// MemoryStore sessions are cleared on restart, so a generated secret is safe when SESSION_SECRET is unset.
+const sessionSecret = process.env.SESSION_SECRET || nodeCrypto.randomBytes(32).toString("hex");
 
 const ReversiPlay = require("./ReversiPlay");
 const ReversiSetting = require("./ReversiSetting");
@@ -12,7 +16,7 @@ const ReversiPlayInterfaceImpl = require("./ReversiPlayInterfaceImpl");
 const ResJson = require("./ResJson");
 
 const sess = {
-  secret: "secret",
+  secret: sessionSecret,
   resave: false,
   saveUninitialized: false,
   cookie: {

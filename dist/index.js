@@ -1,8 +1,10 @@
 var express = require("express");
 var cookieParser = require('cookie-parser');
 var session = require("express-session");
+var nodeCrypto = require("crypto");
 var app = express();
 var port = process.env.PORT || 3000;
+var sessionSecret = process.env.SESSION_SECRET || nodeCrypto.randomBytes(32).toString("hex");
 var ReversiPlay = require("./ReversiPlay");
 var ReversiSetting = require("./ReversiSetting");
 var CallbacksJson = require("./CallbacksJson");
@@ -10,7 +12,7 @@ var ReversiPlayDelegate = require("./ReversiPlayDelegate");
 var ReversiPlayInterfaceImpl = require("./ReversiPlayInterfaceImpl");
 var ResJson = require("./ResJson");
 var sess = {
-    secret: "secret",
+    secret: sessionSecret,
     resave: false,
     saveUninitialized: false,
     cookie: {
