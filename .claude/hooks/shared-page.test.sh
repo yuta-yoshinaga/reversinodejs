@@ -81,7 +81,8 @@ reset_source() {
 }
 assert_text() {
   local name=$1 expected=$2 file=$3
-  if grep -Fq -- "$expected" "$file"; then echo "ok - $name"; PASS=$((PASS+1)); else echo "FAIL - $name"; FAIL=$((FAIL+1)); fi
+  # Newer diff versions put quotes around names that contain spaces.
+  if grep -Fq -- "${expected//\'/}" <(tr -d "'" < "$file"); then echo "ok - $name"; PASS=$((PASS+1)); else echo "FAIL - $name"; FAIL=$((FAIL+1)); fi
 }
 reset_source
 printf '<html>\n    <meta property="og:image" content="https://reversigo.onrender.com/images/preview.png">\n    <script src="./js/func.js"></script>\n        Reversi.start(\x27#reversi\x27);' > "$source/public/index.html"
