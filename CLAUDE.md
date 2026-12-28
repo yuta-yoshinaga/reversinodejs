@@ -51,6 +51,7 @@ Lint runs Biome lint only; it does not format code. Rules disabled in `biome.jso
 
 ## Updates
 
+- A weekly workflow checks the latest reversigo release and opens a pull request to update the shared page. If the update stalls, it opens an issue. Closing a pull request skips that release, and updates are never merged automatically.
 - Renovate (`renovate.json`) opens pull requests against `develop` every Monday between 00:00 and 09:00 Asia/Tokyo. It waits seven days after release and does not merge updates automatically.
 - Dependabot is limited to vulnerability fixes; its configuration is managed in repository settings, so do not add `dependabot.yml`.
 - Release Actions updates need a separate pull request because their workflows cannot be tested by pull request CI.
