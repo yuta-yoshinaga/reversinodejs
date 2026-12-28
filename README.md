@@ -11,7 +11,8 @@
 ```sh
 git clone https://github.com/yuta-yoshinaga/reversinodejs.git
 cd reversinodejs
-npm run start
+npm install
+npm start
 ```
 
 ### Deploy

@@ -696,6 +696,18 @@ namespace ReversiWrap {
     }
 
     ////////////////////////////////////////////////////////////////////////////////
+    /**	@brief			添字の範囲チェック
+     *	@fn         private isIndex(num : number,count : number) : boolean
+     *	@param[in]  num : number		チェックする値
+     *	@param[in]  count : number		要素数
+     *	@return			true : 0 から count - 1 までの整数 false : それ以外
+     */
+    ////////////////////////////////////////////////////////////////////////////////
+    private isIndex(num: number, count: number): boolean {
+      return num >= 0 && num < count && Math.floor(num) === num;
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////
     /**	@brief		解析を行う(黒)
      *	@fn				private AnalysisReversiBlack() : void
      *	@return		ありません
@@ -1088,8 +1100,8 @@ namespace ReversiWrap {
     public getMasuSts(y: number, x: number): number {
       var ret: number = -1;
       if (
-        this.checkPara(y, 0, this.mMasuCnt) == 0 &&
-        this.checkPara(x, 0, this.mMasuCnt) == 0
+        this.isIndex(y, this.mMasuCnt) &&
+        this.isIndex(x, this.mMasuCnt)
       )
         ret = this.mMasuSts[y][x];
       return ret;
@@ -1108,8 +1120,8 @@ namespace ReversiWrap {
     public getMasuStsOld(y: number, x: number): number {
       var ret: number = -1;
       if (
-        this.checkPara(y, 0, this.mMasuCnt) == 0 &&
-        this.checkPara(x, 0, this.mMasuCnt) == 0
+        this.isIndex(y, this.mMasuCnt) &&
+        this.isIndex(x, this.mMasuCnt)
       )
         ret = this.mMasuStsOld[y][x];
       return ret;
@@ -1129,8 +1141,8 @@ namespace ReversiWrap {
     public getMasuStsEna(color: number, y: number, x: number): number {
       var ret: number = 0;
       if (
-        this.checkPara(y, 0, this.mMasuCnt) == 0 &&
-        this.checkPara(x, 0, this.mMasuCnt) == 0
+        this.isIndex(y, this.mMasuCnt) &&
+        this.isIndex(x, this.mMasuCnt)
       ) {
         if (color == ReversiConst.REVERSI_STS_BLACK)
           ret = this.mMasuStsEnaB[y][x];
@@ -1153,8 +1165,8 @@ namespace ReversiWrap {
     public getMasuStsCnt(color: number, y: number, x: number): number {
       var ret: number = -1;
       if (
-        this.checkPara(y, 0, this.mMasuCnt) == 0 &&
-        this.checkPara(x, 0, this.mMasuCnt) == 0
+        this.isIndex(y, this.mMasuCnt) &&
+        this.isIndex(x, this.mMasuCnt)
       ) {
         if (color == ReversiConst.REVERSI_STS_BLACK)
           ret = this.mMasuStsCntB[y][x];
@@ -1285,7 +1297,7 @@ namespace ReversiWrap {
     ////////////////////////////////////////////////////////////////////////////////
     public getPoint(color: number, num: number): typeof ReversiPoint {
       var ret: typeof ReversiPoint = null;
-      if (this.checkPara(num, 0, this.mMasuCnt * this.mMasuCnt) == 0) {
+      if (this.isIndex(num, this.mMasuCnt * this.mMasuCnt)) {
         if (color == ReversiConst.REVERSI_STS_BLACK)
           ret = this.mMasuPointB[num];
         else ret = this.mMasuPointW[num];
@@ -1342,8 +1354,8 @@ namespace ReversiWrap {
     public getPassEna(color: number, y: number, x: number): number {
       var ret: number = 0;
       if (
-        this.checkPara(y, 0, this.mMasuCnt) == 0 &&
-        this.checkPara(x, 0, this.mMasuCnt) == 0
+        this.isIndex(y, this.mMasuCnt) &&
+        this.isIndex(x, this.mMasuCnt)
       ) {
         if (color == ReversiConst.REVERSI_STS_BLACK)
           ret = this.mMasuStsPassB[y][x];
@@ -1363,7 +1375,7 @@ namespace ReversiWrap {
     ////////////////////////////////////////////////////////////////////////////////
     public getHistory(num: number): typeof ReversiHistory {
       var ret: typeof ReversiHistory = null;
-      if (this.checkPara(num, 0, this.mMasuCnt * this.mMasuCnt) == 0) {
+      if (this.isIndex(num, this.mMasuCnt * this.mMasuCnt)) {
         ret = this.mMasuHist[num];
       }
       return ret;
@@ -1397,8 +1409,8 @@ namespace ReversiWrap {
     public getPointAnz(color: number, y: number, x: number): typeof ReversiAnz {
       var ret: typeof ReversiAnz = null;
       if (
-        this.checkPara(y, 0, this.mMasuCnt) == 0 &&
-        this.checkPara(x, 0, this.mMasuCnt) == 0
+        this.isIndex(y, this.mMasuCnt) &&
+        this.isIndex(x, this.mMasuCnt)
       ) {
         if (color == ReversiConst.REVERSI_STS_BLACK)
           ret = this.mMasuStsAnzB[y][x];

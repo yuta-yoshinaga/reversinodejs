@@ -1,1 +1,4 @@
 node_modules/
+.dist-check.*/
+__pycache__/
+.claude/settings.local.json

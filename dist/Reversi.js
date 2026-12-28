@@ -468,6 +468,9 @@ var ReversiWrap;
                 ret = 0;
             return ret;
         };
+        Reversi.prototype.isIndex = function (num, count) {
+            return num >= 0 && num < count && Math.floor(num) === num;
+        };
         Reversi.prototype.AnalysisReversiBlack = function () {
             var tmpX;
             var tmpY;
@@ -782,22 +785,22 @@ var ReversiWrap;
         };
         Reversi.prototype.getMasuSts = function (y, x) {
             var ret = -1;
-            if (this.checkPara(y, 0, this.mMasuCnt) == 0 &&
-                this.checkPara(x, 0, this.mMasuCnt) == 0)
+            if (this.isIndex(y, this.mMasuCnt) &&
+                this.isIndex(x, this.mMasuCnt))
                 ret = this.mMasuSts[y][x];
             return ret;
         };
         Reversi.prototype.getMasuStsOld = function (y, x) {
             var ret = -1;
-            if (this.checkPara(y, 0, this.mMasuCnt) == 0 &&
-                this.checkPara(x, 0, this.mMasuCnt) == 0)
+            if (this.isIndex(y, this.mMasuCnt) &&
+                this.isIndex(x, this.mMasuCnt))
                 ret = this.mMasuStsOld[y][x];
             return ret;
         };
         Reversi.prototype.getMasuStsEna = function (color, y, x) {
             var ret = 0;
-            if (this.checkPara(y, 0, this.mMasuCnt) == 0 &&
-                this.checkPara(x, 0, this.mMasuCnt) == 0) {
+            if (this.isIndex(y, this.mMasuCnt) &&
+                this.isIndex(x, this.mMasuCnt)) {
                 if (color == ReversiConst.REVERSI_STS_BLACK)
                     ret = this.mMasuStsEnaB[y][x];
                 else
@@ -807,8 +810,8 @@ var ReversiWrap;
         };
         Reversi.prototype.getMasuStsCnt = function (color, y, x) {
             var ret = -1;
-            if (this.checkPara(y, 0, this.mMasuCnt) == 0 &&
-                this.checkPara(x, 0, this.mMasuCnt) == 0) {
+            if (this.isIndex(y, this.mMasuCnt) &&
+                this.isIndex(x, this.mMasuCnt)) {
                 if (color == ReversiConst.REVERSI_STS_BLACK)
                     ret = this.mMasuStsCntB[y][x];
                 else
@@ -876,7 +879,7 @@ var ReversiWrap;
         };
         Reversi.prototype.getPoint = function (color, num) {
             var ret = null;
-            if (this.checkPara(num, 0, this.mMasuCnt * this.mMasuCnt) == 0) {
+            if (this.isIndex(num, this.mMasuCnt * this.mMasuCnt)) {
                 if (color == ReversiConst.REVERSI_STS_BLACK)
                     ret = this.mMasuPointB[num];
                 else
@@ -902,8 +905,8 @@ var ReversiWrap;
         };
         Reversi.prototype.getPassEna = function (color, y, x) {
             var ret = 0;
-            if (this.checkPara(y, 0, this.mMasuCnt) == 0 &&
-                this.checkPara(x, 0, this.mMasuCnt) == 0) {
+            if (this.isIndex(y, this.mMasuCnt) &&
+                this.isIndex(x, this.mMasuCnt)) {
                 if (color == ReversiConst.REVERSI_STS_BLACK)
                     ret = this.mMasuStsPassB[y][x];
                 else
@@ -913,7 +916,7 @@ var ReversiWrap;
         };
         Reversi.prototype.getHistory = function (num) {
             var ret = null;
-            if (this.checkPara(num, 0, this.mMasuCnt * this.mMasuCnt) == 0) {
+            if (this.isIndex(num, this.mMasuCnt * this.mMasuCnt)) {
                 ret = this.mMasuHist[num];
             }
             return ret;
@@ -925,8 +928,8 @@ var ReversiWrap;
         };
         Reversi.prototype.getPointAnz = function (color, y, x) {
             var ret = null;
-            if (this.checkPara(y, 0, this.mMasuCnt) == 0 &&
-                this.checkPara(x, 0, this.mMasuCnt) == 0) {
+            if (this.isIndex(y, this.mMasuCnt) &&
+                this.isIndex(x, this.mMasuCnt)) {
                 if (color == ReversiConst.REVERSI_STS_BLACK)
                     ret = this.mMasuStsAnzB[y][x];
                 else
