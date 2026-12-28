@@ -61,6 +61,8 @@ Lint runs Biome lint only; it does not format code. Rules disabled in `biome.jso
 
 Hooks in `.claude/hooks/`: `bulk-add-guard`, `git-restore-guard`, `proc-kill-guard`, `unquoted-heredoc-backtick-guard`, `worktree-branch-guard`, `commit-sanity`, and `npm-gate`. `npm-gate` runs lint, typecheck, test, and dist:check in parallel on commit.
 
+Hooks run before a command is approved, so start Python with `-I`, and in another repository do not run git commands that read the work tree (`status`, `diff`, `ls-files`): they start the program in its `core.fsmonitor`. `.agents/hooks/git-safety-guard` and `git-restore-guard` share the shell parser `.claude/hooks/lib/shell_segments.py`.
+
 Use the `land-pr` skill to prepare and land a pull request, the `mutation-proof` skill to show a test catches a regression, and the `vacuous-test-hunter` agent to review test assertions. TypeScript rules are in `.claude/rules/typescript.md`.
 
 ## Known debt

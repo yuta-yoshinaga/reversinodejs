@@ -64,7 +64,7 @@ for name in "${source_files[@]}"; do
   fi
 done
 
-python3 - "$source_root/public/index.html" "$temp/index.html" <<'PY'
+python3 -I - "$source_root/public/index.html" "$temp/index.html" <<'PY'
 import pathlib
 import sys
 

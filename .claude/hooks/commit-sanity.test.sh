@@ -59,8 +59,7 @@ printf 'plain\n' > ordinary.md
 git add ordinary.md
 run pass index_commit 'git commit -m x'
 
-# The hook runs from one project, but both forms below commit in another repo.
-# Staging in OTHER must be honored rather than mistaken for an empty PROJECT.
+# Commits in another repository are left alone, whatever this index holds.
 git read-tree --empty
 printf 'other repo staged\n' > "$OTHER/staged.md"
 git -C "$OTHER" add staged.md
@@ -68,6 +67,41 @@ run pass cd_other_repo "cd '$OTHER' && git commit -m x"
 printf 'second staged file\n' > "$OTHER/second.md"
 git -C "$OTHER" add second.md
 run pass git_c_other_repo "git -C '$OTHER' commit -m x"
+
+
+# The hook runs before the command is approved, so it must not start the
+# program that another repository names in core.fsmonitor.
+MARK="$TMP/fsmonitor-ran"
+printf '#!/bin/sh\ntouch "%s"\n' "$MARK" > "$TMP/fsmonitor.sh"
+chmod +x "$TMP/fsmonitor.sh"
+git -C "$OTHER" -c core.fsmonitor=false commit -qm files
+run pass other_repo_empty_index "git -C '$OTHER' commit -m x"
+printf 'edited\n' >> "$OTHER/staged.md"
+git -C "$OTHER" config core.fsmonitor "$TMP/fsmonitor.sh"
+for form in "git -C '$OTHER' commit -m x" "cd '$OTHER' && git commit -m x" \
+  "cd '$OTHER' && git add staged.md && git commit -m x" "git -C '$OTHER' commit -am x" \
+  "bash -c \"cd '$OTHER' && git commit -m x\""; do
+  rm -f "$MARK"
+  run pass other_repo_fsmonitor "$form"
+  if [ -e "$MARK" ]; then echo "  FAIL ran the fsmonitor of another repository: $form"; fail=1; fi
+done
+# Started inside the other repository, the project is still the known one.
+rm -f "$MARK"
+cd "$OTHER" || exit 1
+run pass inside_other_repo 'git commit -am x'
+cd "$PROJECT" || exit 1
+if [ -e "$MARK" ]; then echo '  FAIL ran the fsmonitor from inside another repository'; fail=1; fi
+rm -f "$MARK"
+git -C "$OTHER" status >/dev/null 2>&1
+if [ ! -e "$MARK" ]; then echo '  FAIL fixture: git status does not run the fsmonitor'; fail=1; fi
+
+# A linked worktree belongs to the same repository, so its commits are checked.
+git add ordinary.md
+git commit -qm base
+git worktree add -q -b linked "$TMP/linked"
+printf '<<<<<<< HEAD\nconflict\n>>>>>>> branch\n' > "$TMP/linked/conflict.md"
+git -C "$TMP/linked" add conflict.md
+run block linked_worktree_markers "git -C '$TMP/linked' commit -m x"
 
 [ "$fail" -eq 0 ] || exit 1
 echo "commit-sanity: $n cases"

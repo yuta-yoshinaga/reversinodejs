@@ -12,7 +12,7 @@ restore() { cp -- "$backup" "$file"; rm -f -- "$backup" "${backup}".*; }
 trap restore EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-python3 - "$file" "$old" "$new" <<'PY'
+python3 -I - "$file" "$old" "$new" <<'PY'
 from pathlib import Path
 import sys
 p=Path(sys.argv[1]); text=p.read_text(); old=sys.argv[2]
@@ -28,7 +28,7 @@ set +e
 "$@" >"${backup}.mutated-output" 2>&1
 mutated_rc=$?
 cat "${backup}.mutated-output"
-failures=$(python3 - "${backup}.mutated-output" <<'PY2'
+failures=$(python3 -I - "${backup}.mutated-output" <<'PY2'
 import re,sys
 s=open(sys.argv[1],errors='replace').read()
 nums=re.findall(r'^\s*(?:ℹ fail|# fail) (\d+)\s*$',s,re.M)
