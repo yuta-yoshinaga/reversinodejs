@@ -1,11 +1,21 @@
 var reversiSetting = new ReversiSetting();
 var reversiSettingBk = reversiSetting;
 var storage = localStorage;
+var SETTING_KEY = 'appSetting-nodejs';
 
 function theme_name(name) {
     var themes = ['Cerulean', 'Cosmo', 'Cyborg', 'Darkly', 'Flatly', 'Journal', 'Lumen', 'Paper', 'Readable', 'Sandstone', 'Simplex', 'Slate', 'Solar', 'Spacelab', 'Superhero', 'United', 'Yeti'];
     if (themes.indexOf(name) !== -1) return name;
     return 'Cerulean';
+}
+
+function load_setting() {
+    var setting = storage.getItem(SETTING_KEY);
+    return setting == null ? null : JSON.parse(setting);
+}
+
+function save_setting(setting) {
+    storage.setItem(SETTING_KEY, JSON.stringify(setting));
 }
 
 function set_theme(name) {
@@ -146,9 +156,9 @@ $(document).ready(function() {
         });
     });
     // storage.clear();
-    var lReversiSetting = storage.getItem('appSetting-nodejs');
-    if (lReversiSetting != null) reversiSetting = JSON.parse(lReversiSetting);
-    else storage.setItem('appSetting-nodejs', JSON.stringify(reversiSetting));
+    var lReversiSetting = load_setting();
+    if (lReversiSetting != null) reversiSetting = lReversiSetting;
+    else save_setting(reversiSetting);
     reversiSetting.Theme = theme_name(reversiSetting.Theme);
     if (reversiSetting.PlayerColor1 === undefined) reversiSetting.PlayerColor1 = '#000000';
     if (reversiSetting.PlayerColor2 === undefined) reversiSetting.PlayerColor2 = '#ffffff';
@@ -213,7 +223,7 @@ $(document).ready(function() {
         reversiSetting.BackGroundColor = $('#mBackGroundColor input').val();
         reversiSetting.BorderColor = $('#mBorderColor input').val();
 
-        storage.setItem('appSetting', JSON.stringify(reversiSetting));
+        save_setting(reversiSetting);
         appInit();
         setSetting(reversiSetting);
         // reset();

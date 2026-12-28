@@ -42,3 +42,23 @@ test('any other theme becomes the default one', () => {
     assert.equal(theme_name(theme), 'Cerulean', String(theme));
   }
 });
+
+test('the settings that the page saves are the ones it loads', () => {
+  const context = loadPageScript();
+  const stored = new Map();
+  context.storage = {
+    getItem: (key) => (stored.has(key) ? stored.get(key) : null),
+    setItem: (key, value) => stored.set(key, String(value)),
+  };
+  assert.equal(context.load_setting(), null);
+  context.save_setting({ Mode: 1, MasuCnt: 16, Theme: 'Darkly' });
+  assert.deepEqual({ ...context.load_setting() }, { Mode: 1, MasuCnt: 16, Theme: 'Darkly' });
+  // Browsers that opened the page before keep their settings under this key.
+  assert.deepEqual([...stored.keys()], ['appSetting-nodejs']);
+});
+
+test('nothing goes around the two functions that load and save', () => {
+  const source = fs.readFileSync(path.join(PUBLIC, 'js', 'func.js'), 'utf8');
+  assert.equal(source.match(/storage\.getItem\(/g).length, 1);
+  assert.equal(source.match(/storage\.setItem\(/g).length, 1);
+});

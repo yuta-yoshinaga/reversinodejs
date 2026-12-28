@@ -36,6 +36,7 @@ for t in .claude/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done
 ## Testing
 
 `test/Reversi.test.js` covers board rules. `test/golden.test.js` plays nine games to completion and compares every response with `test/golden.json`, with `Math.random` fixed. `test/server.test.js` starts the real server. A golden test failure means behavior changed. Regenerate the fixture only for an intended behavior change with `UPDATE_GOLDEN=1 npm test`, and explain why in the commit.
+`test/page.test.js` checks the page files, theme names, and settings persistence without a browser.
 
 Lint runs Biome lint only; it does not format code. Rules disabled in `biome.json` are rules the current `src/` violates; do not disable additional rules. typescript-eslint requires TypeScript 4.8.4 or later, so it is not used here.
 
