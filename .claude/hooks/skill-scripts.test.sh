@@ -33,12 +33,13 @@ if [[ "$1 $2" == 'pr view' ]]; then
   [[ "$*" != *comments* ]] || data='{"comments":[]}'
   jq -r "${*: -1}" <<< "$data"
 elif [[ "$1 $2" == 'pr checks' ]]; then
-  jobs='[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Lint"},{"bucket":"pass","name":"Tests"},{"bucket":"pass","name":"Dist In Sync"}]'
+  jobs='[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Lint"},{"bucket":"pass","name":"Tests"},{"bucket":"pass","name":"Dist In Sync"},{"bucket":"pass","name":"Shared Page"}]'
   case ${GH_MODE:-green} in
     pending) data=$(jq -c '.[0].bucket="pending"' <<< "$jobs") ;;
     failing) data=$(jq -c '.[0].bucket="fail"' <<< "$jobs") ;;
     cancel) data=$(jq -c '.[0].bucket="cancel"' <<< "$jobs") ;;
     missing) data=$(jq -c '.[1:]' <<< "$jobs") ;;
+    no-page) data=$(jq -c '.[0:-1]' <<< "$jobs") ;;
     others) data='[{"bucket":"pass","name":"Other workflow"}]' ;;
     aging) data=$(jq -c '.+[{"bucket":"pending","name":"renovate/stability-days"}]' <<< "$jobs") ;;
     aging-four) data=$(jq -c '.[1:]+[{"bucket":"pending","name":"renovate/stability-days"}]' <<< "$jobs") ;;
@@ -52,6 +53,7 @@ export PATH="$TMP/bin:$PATH" GH_STATE="$TMP/gh-state" GATE_RETRY_WAIT=0
 mkdir -p "$GH_STATE"
 merge="$repo/.claude/skills/land-pr/scripts/merge-gate.sh"
 check 'merge gate all pass' 0 env GH_MODE=green GH_SHA=abc123 bash "$merge" 12 abc123
+check 'merge gate missing Shared Page blocks' 1 env GH_MODE=no-page GH_SHA=abc123 bash "$merge" 12 abc123
 check 'merge gate pending blocks' 1 env GH_MODE=pending GH_SHA=abc123 bash "$merge" 12 abc123
 check 'merge gate failing blocks' 1 env GH_MODE=failing GH_SHA=abc123 bash "$merge" 12 abc123
 check 'merge gate cancelled blocks' 1 env GH_MODE=cancel GH_SHA=abc123 bash "$merge" 12 abc123
