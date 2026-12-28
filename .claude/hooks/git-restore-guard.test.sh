@@ -17,13 +17,18 @@ git config user.email t@example.com
 git config user.name test
 
 printf 'clean\n' > clean.txt
+printf 'readme\n' > README.md
 printf 'dirty\n' > dirty.txt
 printf 'spaced\n' > 'has space.txt'
 printf 'staged\n' > staged.txt
 mkdir -p docs
+mkdir -p internal
 printf 'nested\n' > docs/nested.txt
 git add -A >/dev/null
 git commit -qm init
+
+# README.md has tracked uncommitted changes for the required command cases.
+printf 'readme edited\n' > README.md
 
 # dirty.txt has an unstaged edit; staged.txt has a staged one; docs/nested.txt dirty.
 printf 'dirty edited\n' > dirty.txt
@@ -65,8 +70,21 @@ run block 'checkout -- <dirty file>'        'git checkout -- dirty.txt'
 run block 'checkout -- <dirty nested file>' 'git checkout -- docs/nested.txt'
 run block 'checkout <ref> -- <dirty file>'  'git checkout HEAD -- dirty.txt'
 run block 'restore <dirty file>'            'git restore dirty.txt'
+run block 'restore followed by unrelated command' 'git restore dirty.txt; go test ./...'
+run block 'checkout then status'             'git checkout -- dirty.txt; git status'
+run block 'checkout dirty path without separator' 'git checkout dirty.txt'
+run block 'checkout dot without separator'   'git checkout .'
+run block 'checkout HEAD then dirty path'    'git checkout HEAD dirty.txt'
+run block 'restore with git -C'              "git -C '$TMP' restore dirty.txt"
+run block 'git -C dot with unclosed quote'   'git -C . restore "x'
+run block 'equals-form option with unclosed quote' 'git --git-dir=/tmp/repo restore "x'
+run block 'restore in parentheses'           '(git restore dirty.txt)'
+run block 'restore after cd'                 'cd internal && git restore ../dirty.txt'
+run block 'staged then worktree restore'     'git restore --staged dirty.txt && git restore dirty.txt'
+run block 'restore on second line'           $'go test ./...\ngit restore dirty.txt'
 run block 'checkout -- . with dirt present' 'git checkout -- .'
 run block 'restore --staged --worktree'     'git restore --staged --worktree dirty.txt'
+run block 'restore combined short flags'     'git restore -SW dirty.txt'
 run block 'a dirty path among clean ones'   'git checkout -- clean.txt dirty.txt'
 
 # A staged-only change is still overwritten by `git checkout --`, so it counts.
@@ -83,11 +101,194 @@ run block 'quoted dirty path alongside a clean one' 'git checkout -- clean.txt "
 # Unparseable input must fail closed, not silently allow.
 run block 'unbalanced quote'                       'git checkout -- "has space.txt'
 
+# --- shapes that hide the command from a naive tokenizer ------------------
+run block 'after a trailing comment'    $'echo hi # note\ngit restore dirty.txt'
+run block 'after a comment line'        $'# don\'t panic\ngit restore dirty.txt'
+run block 'after a blank line'          $'echo hi\n\ngit restore dirty.txt'
+run block 'inside a shell conditional'  'if true; then git restore dirty.txt; fi'
+run block 'behind a git global option'  'git --no-pager restore dirty.txt'
+run block 'relative -C after cd'        'cd docs && git -C .. restore dirty.txt'
+run block 'forced switch over dirt'     'git checkout -f HEAD'
+run pass  'commented-out restore'       $'# git restore dirty.txt\necho hi'
+
+run block 'after an escaped quote in a string' $'echo "a \\" # b"\ngit restore dirty.txt'
+run block 'after an escaped quote outside one' $'echo it\\\'s\ngit restore dirty.txt'
+run pass  'escaped quotes in a message' 'git commit -m "say \"git restore .\" # note"'
+
 # --- the same commands where nothing would be lost -----------------------
 run pass 'checkout -- <clean file>'         'git checkout -- clean.txt'
 run pass 'restore <clean file>'             'git restore clean.txt'
 run pass 'restore --staged only (index)'    'git restore --staged dirty.txt'
+run pass 'restore short index flag only'    'git restore -S dirty.txt'
+run pass 'restore only untracked directory' 'git restore absent-dir'
+run pass 'commit message mentions restore'  'git commit -m "docs: explain git restore ."'
+run pass 'heredoc body mentions restore'    $'cat <<\'EOF\'\ngit restore dirty.txt\nEOF'
+run pass 'checkout clean file without separator' 'git checkout clean.txt'
 run pass 'checkout -- <untracked path>'     'git checkout -- nosuchfile.txt'
+
+# Shared shell lexer regressions.
+mkdir -p sub
+run block 'continued restore' $'git restore \\\n  README.md'
+run block 'continued checkout' $'git checkout \\\n  -- README.md'
+run block 'restore after continued chain' $'cd . && \\\ngit restore README.md'
+run block 'restore after git top-level cd' 'cd "$(git rev-parse --show-toplevel)" && git restore README.md'
+run block 'restore after git top-level cd from subdirectory' 'cd sub && cd "$(git rev-parse --show-toplevel)" && git restore README.md'
+run block 'restore after parenthesized cd' '(cd sub && ls); git restore README.md'
+run block 'restore after here-string' $'cat <<< "hi"\ngit restore README.md'
+run block 'restore after arithmetic shift' $'echo $((1<<2))\ngit restore README.md'
+run block 'restore before redirect pipeline' 'git restore README.md 2>&1 | tail -3'
+run block 'restore after timeout prefix' 'timeout 5 git restore README.md'
+run pass 'newline in commit message and comment' $'git commit -m "docs: explain git checkout\n\n#12"'
+run pass 'checkout with trailing comment' "git checkout develop # don't stay here"
+run pass 'ANSI quoted commit message with escaped quote' "git commit -m \$'don\\'t use git restore'"
+run pass 'checkout pipeline with merged stderr' 'git checkout develop 2>&1 | tail -3'
+run pass 'checkout value flag is not force' 'git checkout -bfix'
+
+# --- commands that start the restore for the shell -------------------------
+run block 'inside bash -c'               "bash -c 'git restore README.md'"
+run block 'inside bash -lc after cd'     "bash -lc 'cd . && git checkout -- README.md'"
+run block 'inside sh -c behind sudo'     "sudo sh -c 'git restore README.md'"
+run block 'bash -c with an option first' "bash -e -c 'git restore README.md'"
+run block 'nested bash -c'               "bash -c \"sh -c 'git restore README.md'\""
+run block 'inside eval'                  "eval 'git restore README.md'"
+run block 'inside eval without quotes'   'eval git restore README.md'
+run block 'quoted command substitution'  'echo "$(git restore README.md)"'
+run block 'sudo with an option'          'sudo -u me git restore README.md'
+run block 'env with an option'           'env -i A=b git restore README.md'
+run block 'nice with an option'          'nice -n 5 git restore README.md'
+run block 'xargs'                        'xargs git checkout -- README.md'
+run block 'find -exec'                   'find . -name README.md -exec git restore README.md \;'
+run block 'after a bash -c that changes directory' "bash -c 'cd sub'; git restore README.md"
+run block 'unparseable text in bash -c'  "bash -c 'git restore \"README.md'"
+run block 'cd behind a prefix'           'time cd sub && git restore ../README.md'
+run pass  'clean file inside bash -c'    "bash -c 'git restore clean.txt'"
+run pass  'unstage inside bash -c'       "bash -c 'git restore --staged README.md'"
+run pass  'harmless bash -c'             "bash -c 'git status && git diff README.md'"
+run pass  'script with a -c option'      'bash build.sh -c README.md'
+run pass  'message about bash -c'        "git commit -m \"docs: bash -c 'git restore README.md'\""
+run pass  'find that only names the file' 'find . -name README.md'
+run pass  'sudo without git'             'sudo -u me ls README.md'
+
+# Commands aimed at another repository must be denied without running its
+# fsmonitor or clean filter, even though those hooks run during ordinary status.
+OTHER="$TMP/other-repo"
+mkdir -p "$OTHER"
+git -C "$OTHER" init -q
+git -C "$OTHER" config user.email t@example.com
+git -C "$OTHER" config user.name test
+mkdir -p "$OTHER/sub/deep"
+printf 'initial\n' > "$OTHER/f.txt"
+printf 'initial home\n' > "$OTHER/sub/home-only.txt"
+printf 'initial deep\n' > "$OTHER/sub/deep/deep-only.txt"
+git -C "$OTHER" add -A
+git -C "$OTHER" commit -qm init
+cat > "$OTHER/fsmonitor.sh" <<EOF
+#!/bin/sh
+: > '$TMP/fsmonitor-mark'
+EOF
+cat > "$OTHER/clean.sh" <<EOF
+#!/bin/sh
+: > '$TMP/clean-mark'
+cat
+EOF
+chmod +x "$OTHER/fsmonitor.sh" "$OTHER/clean.sh"
+git -C "$OTHER" config core.fsmonitor "$OTHER/fsmonitor.sh"
+git -C "$OTHER" config filter.mark.clean "$OTHER/clean.sh"
+printf '*.txt filter=mark\n' > "$OTHER/.gitattributes"
+git -C "$OTHER" add .gitattributes
+git -C "$OTHER" commit -qm filters
+printf 'changed\n' > "$OTHER/f.txt"
+
+# Prove both configured programs really run under an unguarded status first.
+git -C "$OTHER" status --porcelain --untracked-files=no -- f.txt >/dev/null
+if [ ! -e "$TMP/fsmonitor-mark" ] || [ ! -e "$TMP/clean-mark" ]; then
+  echo '  FAIL  fixture: plain git status did not run both configured programs'
+  fail=1
+fi
+rm -f "$TMP/fsmonitor-mark" "$TMP/clean-mark"
+run block 'restore through git -C into another repo' "git -C '$OTHER' restore f.txt"
+run block 'restore after cd into another repo' "cd '$OTHER' && git restore f.txt"
+# Started outside any repository, every repository is a foreign one.
+OUTSIDE=$(mktemp -d)
+cd "$OUTSIDE" || exit 1
+run block 'restore into a repo from outside any repo' "git -C '$OTHER' restore f.txt"
+cd "$TMP" || exit 1
+rmdir "$OUTSIDE"
+# Nothing in the working tree is at stake here, so another repository is fine.
+run pass 'checkout a commit in another repo' "git -C '$OTHER' checkout HEAD"
+run pass 'unstage in another repo' "git -C '$OTHER' restore --staged f.txt"
+# A branch that so far exists only on the remote is switched to, not restored.
+git -C "$OTHER" update-ref refs/remotes/origin/topic HEAD
+git -C "$OTHER" update-ref refs/remotes/origin/f.txt HEAD
+run pass 'switch to a remote branch in another repo' "git -C '$OTHER' checkout topic"
+run pass 'switch to a remote branch after cd' "cd '$OTHER' && git checkout -q topic"
+run block 'file with the name of a remote branch' "git -C '$OTHER' checkout f.txt"
+run block 'glob that also matches remote branches' "git -C '$OTHER' checkout '*'"
+run block 'remote branch name after the separator' "git -C '$OTHER' checkout -- topic"
+run block 'remote branch name followed by a path' "git -C '$OTHER' checkout topic f.txt"
+if [ -e "$TMP/fsmonitor-mark" ] || [ -e "$TMP/clean-mark" ]; then
+  echo '  FAIL  another-repo guard ran configured Git programs'
+  fail=1
+fi
+
+# The same-repository status probes must also disable fsmonitor.
+cat > "$TMP/same-fsmonitor.sh" <<EOF
+#!/bin/sh
+: > '$TMP/same-fsmonitor-mark'
+EOF
+chmod +x "$TMP/same-fsmonitor.sh"
+git config core.fsmonitor "$TMP/same-fsmonitor.sh"
+run block 'same-repo dirty restore with fsmonitor configured' 'git restore dirty.txt'
+if [ -e "$TMP/same-fsmonitor-mark" ]; then
+  echo '  FAIL  same-repo guard ran configured fsmonitor'
+  fail=1
+fi
+git config --unset core.fsmonitor
+
+# HOME expansion is evaluated lexically, without changing this test process cwd.
+mkdir -p "$TMP/home/sub/deep"
+printf 'home dirty\n' > "$TMP/home/sub/home-only.txt"
+printf 'deep dirty\n' > "$TMP/home/sub/deep/deep-only.txt"
+git add home/sub/home-only.txt home/sub/deep/deep-only.txt
+git -c user.email=t@example.com -c user.name=test commit -qm 'add home paths'
+printf 'home changed\n' > "$TMP/home/sub/home-only.txt"
+printf 'deep changed\n' > "$TMP/home/sub/deep/deep-only.txt"
+HOME="$TMP/home/sub" run block 'cd ~ resolves HOME before restore' 'cd ~ && git restore home-only.txt'
+HOME="$TMP/home/sub" run block 'bare cd resolves HOME before restore' 'cd && git restore home-only.txt'
+HOME="$TMP/home/sub" run block 'cd ~/deep resolves HOME before restore' 'cd ~/deep && git restore deep-only.txt'
+
+# Linked worktrees share a common git directory and follow ordinary dirty checks.
+WORKTREE="$TMP/linked-worktree"
+git worktree add -q -b linked-test "$WORKTREE" HEAD
+printf 'worktree dirty\n' > "$WORKTREE/clean.txt"
+run block 'dirty linked worktree restore' "git -C '$WORKTREE' restore clean.txt"
+git -C "$WORKTREE" restore clean.txt
+run pass 'clean linked worktree restore' "git -C '$WORKTREE' restore clean.txt"
+
+# Without Python, grep-only fallback still rejects destructive Git commands.
+MINBIN="$TMP/minbin"
+mkdir -p "$MINBIN"
+for tool in bash git jq grep cat; do
+  ln -s "$(command -v "$tool")" "$MINBIN/$tool"
+done
+run_no_python() {
+  local expect=$1 desc=$2 cmd=$3 out blocked=pass
+  out=$(printf '{"tool_input":{"command":%s}}' "$(printf '%s' "$cmd" | "$MINBIN/jq" -Rs .)" | PATH="$MINBIN" "$MINBIN/bash" "$HOOK")
+  printf '%s' "$out" | "$MINBIN/grep" -q '"permissionDecision": *"deny"' && blocked=block
+  if [ "$blocked" != "$expect" ]; then
+    printf '  FAIL  %s: expected %s, got %s -- %s\n' "$desc" "$expect" "$blocked" "$out"
+    fail=1
+  else
+    printf '  ok    %s (%s)\n' "$desc" "$expect"
+  fi
+}
+run_no_python block 'pythonless restore is denied' 'git restore f'
+run_no_python block 'pythonless checkout after git -C is denied' 'git -C sub checkout -- f'
+run_no_python block 'pythonless git -C dot restore with unclosed quote is denied' 'git -C . restore "x'
+run_no_python block 'pythonless git global options are denied' 'git -c core.fsmonitor=false --no-pager restore "x'
+run_no_python block 'pythonless equals-form git global options are denied' 'git --git-dir=/tmp/repo restore "x'
+run_no_python pass 'pythonless git status passes' 'git status'
+run_no_python pass 'pythonless ls passes' 'ls'
 
 if [ "$fail" -ne 0 ]; then
   echo 'git-restore-guard: FAILED'
