@@ -144,6 +144,31 @@ run pass 'ANSI quoted commit message with escaped quote' "git commit -m \$'don\\
 run pass 'checkout pipeline with merged stderr' 'git checkout develop 2>&1 | tail -3'
 run pass 'checkout value flag is not force' 'git checkout -bfix'
 
+# --- commands that start the restore for the shell -------------------------
+run block 'inside bash -c'               "bash -c 'git restore README.md'"
+run block 'inside bash -lc after cd'     "bash -lc 'cd . && git checkout -- README.md'"
+run block 'inside sh -c behind sudo'     "sudo sh -c 'git restore README.md'"
+run block 'bash -c with an option first' "bash -e -c 'git restore README.md'"
+run block 'nested bash -c'               "bash -c \"sh -c 'git restore README.md'\""
+run block 'inside eval'                  "eval 'git restore README.md'"
+run block 'inside eval without quotes'   'eval git restore README.md'
+run block 'quoted command substitution'  'echo "$(git restore README.md)"'
+run block 'sudo with an option'          'sudo -u me git restore README.md'
+run block 'env with an option'           'env -i A=b git restore README.md'
+run block 'nice with an option'          'nice -n 5 git restore README.md'
+run block 'xargs'                        'xargs git checkout -- README.md'
+run block 'find -exec'                   'find . -name README.md -exec git restore README.md \;'
+run block 'after a bash -c that changes directory' "bash -c 'cd sub'; git restore README.md"
+run block 'unparseable text in bash -c'  "bash -c 'git restore \"README.md'"
+run block 'cd behind a prefix'           'time cd sub && git restore ../README.md'
+run pass  'clean file inside bash -c'    "bash -c 'git restore clean.txt'"
+run pass  'unstage inside bash -c'       "bash -c 'git restore --staged README.md'"
+run pass  'harmless bash -c'             "bash -c 'git status && git diff README.md'"
+run pass  'script with a -c option'      'bash build.sh -c README.md'
+run pass  'message about bash -c'        "git commit -m \"docs: bash -c 'git restore README.md'\""
+run pass  'find that only names the file' 'find . -name README.md'
+run pass  'sudo without git'             'sudo -u me ls README.md'
+
 # Commands aimed at another repository must be denied without running its
 # fsmonitor or clean filter, even though those hooks run during ordinary status.
 OTHER="$TMP/other-repo"

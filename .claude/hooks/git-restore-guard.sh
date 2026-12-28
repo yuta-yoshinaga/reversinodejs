@@ -22,9 +22,9 @@
 # does the same job and keeps the work reachable.
 #
 # `git restore --staged <path>` only rewrites the index, so it is left alone.
-# Known limits: commands inside `bash -c`, `eval`, or command substitution are
-# not inspected; `cd -` and `cd $VAR` are not resolved; switch --discard-changes,
-# reset --hard, and clean are outside this guard.
+# Known limits: `bash -c`, `eval` and quoted `$(...)` are inspected; backticks,
+# scripts in files, `cd -`, and `cd $VAR` are not. switch --discard-changes, reset
+# --hard, and clean are outside this guard.
 #
 # Reads the hook payload on stdin, writes a hook decision object on stdout.
 #
@@ -53,23 +53,57 @@ def deny(reason):
     print(json.dumps({'hookSpecificOutput': {'hookEventName':'PreToolUse','permissionDecision':'deny','permissionDecisionReason':reason}}))
 spec = importlib.util.spec_from_file_location('shell_segments', parser_path)
 module = importlib.util.module_from_spec(spec)
+prefixes = {'sudo','env','command','exec','nohup','time','!','{','if','then','else','elif','while','until','do'}
+wrappers = {'sudo','env','nice','ionice','xargs','find','nohup','setsid','stdbuf','timeout','time','command','exec'}
+def expand(source, depth=0):
+    tokens = module.tokens(source)
+    commands, current = [], []
+    for token in tokens:
+        if token and all(c in ';|&()\n' for c in token):
+            if current: commands.append((current, token)); current=[]
+            if '(' in token: commands.append((['__paren_open__'], '('))
+            if ')' in token: commands.append((['__paren_close__'], ')'))
+        else: current.append(token)
+    if current: commands.append((current, ''))
+    if depth >= 4: return commands
+    expanded = []
+    shell_names = {'bash','sh','dash','zsh'}
+    for segment, delimiter in commands:
+        expanded.append((segment, delimiter))
+        if segment in (['__paren_open__'], ['__paren_close__']): continue
+        i = 0
+        while i < len(segment) and (( '=' in segment[i] and not segment[i].startswith('-')) or segment[i] in prefixes): i += 1
+        if i >= len(segment): continue
+        name = os.path.basename(segment[i])
+        nested = []
+        shell_index = next((k for k in range(len(segment)) if os.path.basename(segment[k]) in shell_names), None)
+        if shell_index is not None:
+            j = shell_index + 1
+            while j < len(segment) and segment[j].startswith('-'):
+                option = segment[j]
+                if len(option) > 1 and not option.startswith('--') and 'c' in option[1:]:
+                    if j + 1 < len(segment): nested.append((segment[j+1], True))
+                    break
+                j += 1
+        if name == 'eval':
+            nested.append((' '.join(segment[i+1:]), False))
+        if name != 'git':
+            for word in segment:
+                for match in re.findall(r'\$\(([^()]*)\)', word): nested.append((match, True))
+        for text, marked in nested:
+            if not text: continue
+            if marked: expanded.append((['__paren_open__'], '('))
+            expanded.extend(expand(text, depth + 1))
+            if marked: expanded.append((['__paren_close__'], ')'))
+    return expanded
 try:
     spec.loader.exec_module(module)
-    tokens = module.tokens(source)
+    commands = expand(source)
 except Exception:
     fallback = r'\bgit(?:\s+(?:-C|-c|--git-dir|--work-tree|--namespace|--exec-path)(?:=\S+|\s+[^\s;&|()]+)|\s+--no-pager)*\s+(?:restore|checkout)\b'
     if re.search(fallback, source): deny('Blocked: could not parse a restore or checkout command safely.')
     else: print('{}')
     sys.exit(0)
-prefixes = {'sudo','env','command','exec','nohup','time','!','{','if','then','else','elif','while','until','do'}
-commands, current = [], []
-for token in tokens:
-    if token and all(c in ';|&()\n' for c in token):
-        if current: commands.append((current, token)); current=[]
-        if '(' in token: commands.append((['__paren_open__'], '('))
-        if ')' in token: commands.append((['__paren_close__'], ')'))
-    else: current.append(token)
-if current: commands.append((current, ''))
 cwd = os.getcwd()
 hook_cwd = cwd
 cwd_stack = []
@@ -100,15 +134,20 @@ for segment, delimiter in commands:
     if segment == ['__paren_close__']:
         if cwd_stack: cwd = cwd_stack.pop()
         continue
-    i=0
+    first=0
+    while first<len(segment) and '=' in segment[first] and not segment[first].startswith('-'): first+=1
+    command_name=os.path.basename(segment[first]) if first<len(segment) else ''
+    i=first
     while i<len(segment) and (('=' in segment[i] and not segment[i].startswith('-')) or segment[i] in prefixes): i+=1
-    if i<len(segment) and os.path.basename(segment[i]) == 'timeout':
-        i += 1
-        while i<len(segment) and segment[i].startswith('-'):
-            i += 2 if segment[i] in {'-k','--kill-after','--signal'} else 1
-        if i<len(segment): i += 1
-    if i>=len(segment): continue
-    name=os.path.basename(segment[i])
+    if i>=len(segment) and command_name not in wrappers: continue
+    name=command_name if command_name in wrappers else os.path.basename(segment[i])
+    if name in wrappers:
+        if name == 'find' and segment and segment[-1] in {';', '+', '{}'}: segment=segment[:-1]
+        git_index=next((j for j in range(first+1,len(segment)) if os.path.basename(segment[j])=='git'),None)
+        if git_index is not None:
+            i=git_index
+            name='git'
+        elif i<len(segment): name=os.path.basename(segment[i])
     if name == 'cd':
         if i+1<len(segment):
             dest=segment[i+1]
