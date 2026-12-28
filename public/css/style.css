@@ -65,3 +65,169 @@ body{
 #ad_div{
     display:none !important;
 }
+
+.net_msg {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 50%;
+    padding: 4px 16px;
+    color: #fff;
+    background-color: rgba(0, 0, 0, 0.75);
+    border-radius: 0 0 4px 4px;
+    transform: translateX(-50%);
+}
+
+.game_msgs {
+    position: fixed;
+    top: 36px;
+    left: 50%;
+    z-index: 1000;
+    width: 320px;
+    max-width: 90%;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.game_msgs.below {
+    top: auto;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* If the space runs out, the passes are cut off, not the result. */
+.game_msgs.below .keep {
+    order: -1;
+}
+
+.game_msgs.beside {
+    right: 8px;
+    left: auto;
+    transform: none;
+}
+
+.game_msg {
+    margin-bottom: 6px;
+    padding: 8px 16px;
+    color: #fff;
+    text-align: center;
+    white-space: pre-line;
+    background-color: rgba(0, 0, 0, 0.85);
+    border-radius: 4px;
+}
+
+.game_msg.keep {
+    pointer-events: auto;
+}
+
+.game_msg .close {
+    margin-left: 8px;
+    color: #fff;
+    text-shadow: none;
+    opacity: 0.8;
+}
+
+.game_msg .close:hover,
+.game_msg .close:focus {
+    color: #fff;
+    opacity: 1;
+}
+
+.cur_col_msg,
+.cur_sts_msg {
+    white-space: nowrap;
+}
+
+.game_buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    padding-top: 4px;
+}
+
+.game_buttons .btn {
+    min-width: 64px;
+    padding-right: 4px;
+    padding-left: 4px;
+    min-height: 44px;
+}
+
+.last_move .content::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 24%;
+    height: 24%;
+    content: "";
+    background-color: #f00;
+    border: 1px solid #fff;
+    border-radius: 100%;
+    transform: translate(-50%, -50%);
+}
+
+/* The browser's own colors would follow dark mode, and nothing else on the page does. */
+.minicolor {
+    background-color: #fff;
+    border-color: #767676;
+}
+
+/* Rows of settings start at the same height, also when one of them needs two lines. */
+#appMenuModal .modal-body {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+#appMenuModal .ask,
+#appMenuModal.asking .choose,
+#recordModal .ask,
+#recordModal.asking .clear {
+    display: none;
+}
+
+#appMenuModal.asking .ask,
+#recordModal.asking .ask {
+    display: block;
+}
+
+/* The question is about the values as they were when it was asked. */
+#appMenuModal.asking .modal-body {
+    pointer-events: none;
+    opacity: 0.5;
+}
+
+#recordModal .moves {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    max-height: 40vh;
+    padding-left: 32px;
+    overflow-y: auto;
+}
+
+#recordModal .moves .unknown {
+    grid-column: 1 / -1;
+    list-style: none;
+}
+
+.stone {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 4px;
+    vertical-align: -1px;
+    border: 1px solid #888;
+    border-radius: 100%;
+}
+
+/* Two lines, so that one of them stands out from any color of the squares. */
+.square-wrapper:focus {
+    z-index: 1;
+    outline: 3px solid #fff;
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px #000;
+}
+
+.square-wrapper:focus:not(:focus-visible) {
+    outline: none;
+    box-shadow: none;
+}
