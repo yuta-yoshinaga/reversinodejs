@@ -168,6 +168,54 @@ run pass  'script with a -c option'      'bash build.sh -c README.md'
 run pass  'message about bash -c'        "git commit -m \"docs: bash -c 'git restore README.md'\""
 run pass  'find that only names the file' 'find . -name README.md'
 run pass  'sudo without git'             'sudo -u me ls README.md'
+run block 'second -exec of find'          'find . -exec echo {} \; -exec git restore README.md \;'
+run block 'find -execdir with a plus'     'find . -execdir git restore README.md +'
+run block 'xargs with options'            'xargs -n 1 -I{} git checkout -- README.md'
+run block 'xargs after a pipe'            'echo x | xargs -r git restore README.md'
+run block 'bash -c inside find'           "find . -exec sh -c 'git restore README.md' \;"
+run pass  'find that prints a restore'    'find . -exec echo git restore README.md \;'
+run pass  'xargs without git'             'ls | xargs rm -f README.md'
+
+# Shapes that a review of the shared lexer found.
+run block 'redirect attached to the path'    'git restore README.md>/dev/null'
+run block 'redirect attached to the word before' 'git restore README.md>log 2>&1'
+run block 'bash -c'                          "bash -c 'git restore README.md'"
+run block 'sh -c with checkout'              "sh -c 'git checkout -- README.md'"
+run block 'bash with several flags'          "bash -euo pipefail -c 'git restore README.md'"
+run block 'bash -c inside bash -c'           "bash -c \"bash -c 'git restore README.md'\""
+run block 'eval'                             "eval 'git restore README.md'"
+run block 'quoted command substitution'      'out="$(git restore README.md 2>&1)"'
+run block 'quotes inside a substitution'     'out="$(git -C "." restore README.md)"'
+run block 'quoted backticks'                 'out="`git restore README.md`"'
+run block 'plain backticks'                  'echo `git restore README.md`'
+run block 'sudo with an option'              'sudo -u me git restore README.md'
+run block 'env with an option'               'env -i A=1 git restore README.md'
+run block 'nice'                             'nice -n 5 git restore README.md'
+run block 'parentheses that close together'  '(cd docs && echo $(ls)); git restore README.md'
+run block 'source that holds an S'           'git restore -sSTABLE README.md'
+run block 'repeated -C'                      'git -C docs -C .. restore README.md'
+run block 'long force flag'                  'git checkout --force HEAD'
+run block 'substitution before a cd'         'x="$(git restore README.md)"; cd docs'
+run pass  'single quotes do not substitute'  "echo 'see \$(git restore README.md)'"
+run pass  'staged with a source'             'git restore -S -s HEAD README.md'
+run pass  'looking for a command'            'command -v git restore README.md'
+run pass  'shell script file'                'bash restore.sh git restore README.md'
+run pass  'message from a heredoc'           $'git commit -m "$(cat <<\'EOF\'\ngit restore README.md\nEOF\n)"'
+run pass  'heredoc with an escaped marker'   $'cat <<\\EOF > n.md\ngit restore README.md\nEOF'
+run pass  'heredoc with tabs'                $'cat <<-EOF\n\tgit restore README.md\n\tEOF'
+run block 'after a heredoc with tabs'        $'cat <<-EOF\n\tx\n\tEOF\ngit restore README.md'
+run pass  'path that is a redirect target'   'git restore clean.txt > README.md'
+
+# A redirection may follow any word without a space.
+for command in 'git restore README.md' 'git checkout -- README.md' 'git -C . checkout HEAD README.md' 'sudo -u me git restore README.md'; do
+  read -ra words <<< "$command"
+  for ((at = 0; at < ${#words[@]}; at++)); do
+    for redirection in '>/dev/null' '>>log' '<README.md' '&>/dev/null' '>log 2>&1'; do
+      shape=("${words[@]}"); shape[at]+=$redirection
+      run block 'redirect without a space' "${shape[*]}"
+    done
+  done
+done
 
 # Commands aimed at another repository must be denied without running its
 # fsmonitor or clean filter, even though those hooks run during ordinary status.
