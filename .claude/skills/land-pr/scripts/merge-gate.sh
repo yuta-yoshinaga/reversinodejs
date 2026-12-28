@@ -22,7 +22,9 @@ if [ -n "$head" ] && [ "$head" = "$expected" ]; then say ok "head matches ($head
 if ! checks=$(gh pr checks "$pr" --json bucket,name 2>/dev/null); then
   say FAIL 'cannot read checks (gh command failed)'; echo 'VERDICT: BLOCKED'; exit 1
 fi
-if ! parsed=$(printf '%s' "$checks" | python3 -c 'import json,sys; c=json.load(sys.stdin); print(sum(x.get("bucket")=="pending" for x in c)); print(", ".join(x.get("name","") for x in c if x.get("bucket") not in ("pass","skipping","pending"))); print(len(c))' 2>/dev/null); then
+# Renovate keeps this mark pending until an update is some days old. It only
+# concerns its own merges, and a person who merges earlier has decided that.
+if ! parsed=$(printf '%s' "$checks" | python3 -c 'import json,sys; c=[x for x in json.load(sys.stdin) if not (x.get("name")=="renovate/stability-days" and x.get("bucket")=="pending")]; print(sum(x.get("bucket")=="pending" for x in c)); print(", ".join(x.get("name","") for x in c if x.get("bucket") not in ("pass","skipping","pending"))); print(len(c))' 2>/dev/null); then
   say FAIL 'cannot parse checks returned by gh'; echo 'VERDICT: BLOCKED'; exit 1
 fi
 pending=$(printf '%s\n' "$parsed" | sed -n '1p')

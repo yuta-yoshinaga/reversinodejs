@@ -31,7 +31,7 @@ for t in .claude/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done
 - `Reversi` implements board state and rules. `ReversiPlay` coordinates turns, settings, CPU play, and callbacks. `ReversiAnz` holds move-analysis values. `ReversiConst` defines game constants. `ReversiHistory` records one move (color and point); `ReversiPoint` stores a coordinate. `ReversiSetting` holds game settings.
 - `ReversiPlayDelegate` forwards game events through `ReversiPlayInterface`; `ReversiPlayInterfaceImpl` creates JSON function callbacks. `CallbacksJson` contains those callbacks, `FuncsJson` represents one callback, and `ResJson` is the HTTP response shape.
 - **Commit `dist/` with source changes.** Render runs `npm install` and then `node dist/index.js`; it does not compile. After changing `src/`, run `npm run build` and include the resulting `dist/` files in the same commit. `npm run dist:check` verifies that `dist/` matches. Tests also read `dist/`, so build before running tests.
-- `src/index.ts` configures express-session with the default in-memory store; `SESSION_SECRET` sets the session secret, and an unset or empty value generates a new secret at each startup.
+- `src/index.ts` configures express-session with the default in-memory store; `SESSION_SECRET` sets the session secret, and an unset or empty value generates a new secret at each startup. It rejects cross-origin POST requests and uses secure, HTTP-only, SameSite=Lax session cookies behind the HTTPS proxy.
 
 ## Testing
 
@@ -46,6 +46,13 @@ Lint runs Biome lint only; it does not format code. Rules disabled in `biome.jso
 - Commit, push, and pull request merge require an explicit instruction from the user in that session.
 - Use Conventional Commits: `<type>[optional scope]: <description>`.
 
+## Updates
+
+- Renovate (`renovate.json`) opens pull requests against `develop` every Monday between 00:00 and 09:00 Asia/Tokyo. It waits seven days after release and does not merge updates automatically.
+- Dependabot is limited to vulnerability fixes; its configuration is managed in repository settings, so do not add `dependabot.yml`.
+- Release Actions updates need a separate pull request because their workflows cannot be tested by pull request CI.
+- Renovate holds TypeScript major updates because `dist/` changes and must move with the current source; `@types/node` major updates because TypeScript 3.9 cannot read them; all `@types/express` updates because 4.17.25 pulls `@types/express-serve-static-core` syntax that TypeScript 3.9 rejects; and all nodemon updates because 3.1.12 and later rely on a `minimatch` version with a reported vulnerability. Remove each hold once the source and build can migrate together, TypeScript can read the dependency types, or the affected dependency vulnerability is resolved and verified, as applicable.
+
 ## Hooks and skill routing
 
 Hooks in `.claude/hooks/`: `bulk-add-guard`, `git-restore-guard`, `proc-kill-guard`, `unquoted-heredoc-backtick-guard`, `worktree-branch-guard`, `commit-sanity`, and `npm-gate`. `npm-gate` runs lint, typecheck, test, and dist:check in parallel on commit.
@@ -54,4 +61,4 @@ Use the `land-pr` skill to prepare and land a pull request, the `mutation-proof`
 
 ## Known debt
 
-TypeScript 3.9 and `@types/node` 14 are old. `nodemon` is pinned to 3.1.11, because 3.1.12 and later depend on a `minimatch` with a reported vulnerability; check `npm audit` before raising it. `src/index.ts` and parts of `ReversiPlay` use `any` types.
+TypeScript 3.9 and `@types/node` 14 are old. `src/index.ts` and parts of `ReversiPlay` use `any` types.

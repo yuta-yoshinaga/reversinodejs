@@ -150,3 +150,52 @@ test('refuses a move outside the largest board', async () => {
     assert.deepEqual(body.Callbacks.Funcs.map((call) => call.Function), ['ViewMsgDlg'], `${y},${x}`);
   }
 });
+
+function post(fields, headers) {
+  return fetch(`${base}/FrontController`, { method: 'POST', body: new URLSearchParams(fields), headers });
+}
+
+test('refuses a command from another site and leaves the game alone', async () => {
+  await startServer();
+  const { cookie } = await send({ func: 'setSetting', para: TWO_PLAYERS });
+  const move = { func: 'reversiPlay', y: 2, x: 4 };
+  for (const headers of [
+    { origin: 'https://evil.example' },
+    { origin: 'null' },
+    { origin: `${base}.evil.example` },
+    { 'sec-fetch-site': 'cross-site' },
+    { 'sec-fetch-site': 'same-site' },
+    { 'sec-fetch-site': 'cross-site', origin: base },
+  ]) {
+    const response = await post(move, { cookie, ...headers });
+    assert.equal(response.status, 403, JSON.stringify(headers));
+    assert.deepEqual(response.headers.getSetCookie(), []);
+  }
+  // The same move is still open, so none of the refused ones was played.
+  const { body } = await send(move, cookie);
+  assert.deepEqual(discs(body), ['2,4=1', '3,4=1']);
+});
+
+test('accepts a command from its own page', async () => {
+  await startServer();
+  for (const headers of [
+    {},
+    { origin: base },
+    { 'sec-fetch-site': 'same-origin', origin: base },
+    { 'sec-fetch-site': 'same-origin' },
+    { 'sec-fetch-site': 'none' },
+  ]) {
+    const response = await post({ func: 'reset' }, headers);
+    assert.equal(response.status, 200, JSON.stringify(headers));
+  }
+});
+
+test('the session cookie is secure behind the HTTPS proxy and works without it', async () => {
+  await startServer();
+  const attributes = async (headers) => {
+    const [cookie] = (await post({ func: 'reset' }, headers)).headers.getSetCookie();
+    return cookie.split('; ').slice(1).sort();
+  };
+  assert.deepEqual(await attributes({ 'x-forwarded-proto': 'https' }), ['HttpOnly', 'Path=/', 'SameSite=Lax', 'Secure']);
+  assert.deepEqual(await attributes({}), ['HttpOnly', 'Path=/', 'SameSite=Lax']);
+});

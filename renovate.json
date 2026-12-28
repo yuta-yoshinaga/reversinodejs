@@ -1,0 +1,58 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommitTypeAll(chore)"],
+  "baseBranchPatterns": ["develop"],
+  "timezone": "Asia/Tokyo",
+  "schedule": ["* 0-8 * * 1"],
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "automerge": false,
+  "vulnerabilityAlerts": { "enabled": false },
+  "constraints": { "npm": "^11.0.0" },
+  "packageRules": [
+    {
+      "description": "Small updates arrive as one PR",
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "groupName": "non-major updates",
+      "groupSlug": "non-major"
+    },
+    {
+      "description": "Major updates change dist/ and need to migrate with the current source",
+      "matchManagers": ["npm"],
+      "matchDepNames": ["typescript"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "TypeScript 3.9 cannot read the types in a major @types/node update",
+      "matchManagers": ["npm"],
+      "matchDepNames": ["@types/node"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "@types/express 4.17.25 pulls core types with syntax errors in TypeScript 3.9",
+      "matchManagers": ["npm"],
+      "matchDepNames": ["@types/express"],
+      "enabled": false
+    },
+    {
+      "description": "nodemon 3.1.12 and later rely on minimatch with a reported vulnerability",
+      "matchManagers": ["npm"],
+      "matchDepNames": ["nodemon"],
+      "enabled": false
+    },
+    {
+      "description": "Renovate itself must write the lock file with npm 11, like CI does",
+      "matchManagers": ["renovate-config"],
+      "matchDepNames": ["npm"],
+      "enabled": false
+    },
+    {
+      "description": "These run only on a production release, so no PR check tries them",
+      "matchDepNames": ["mathieudutour/github-tag-action", "ncipollo/release-action"],
+      "groupName": "release actions",
+      "groupSlug": "release-actions"
+    }
+  ]
+}
