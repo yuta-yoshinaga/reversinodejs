@@ -6,7 +6,7 @@ ReversiNodejs is an Express Reversi application. `src/index.ts` serves `public/`
 
 ## Required tools
 
-- Node.js 26 and npm, as used in CI. Render's Node.js version is not pinned in this repository. Adding `.node-version` would also change Render's version, so do not add one without testing it.
+- Node.js and npm. `.node-version` sets the version for CI and Render, so a change there changes the sites too. Without the file, Render falls back to Node.js 14 and npm 6, which cannot read this lock file. Do not set `NODE_VERSION` on Render: it overrides the file.
 - `jq` and `python3` for repository hooks.
 
 ## Commands
