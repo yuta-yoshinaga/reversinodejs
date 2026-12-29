@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome lint --error-on-warnings",
     "coverage": "node --test --experimental-test-coverage --test-coverage-include='dist/**' --test-coverage-lines=80 --test-coverage-branches=80 'test/**/*.test.js'",
-    "dist:check": "bash scripts/check-dist.sh"
+    "dist:check": "bash scripts/check-dist.sh",
+    "docs": "bash scripts/api-docs.sh"
   },
   "repository": {
     "type": "git",

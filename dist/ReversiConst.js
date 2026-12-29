@@ -1,6 +1,5 @@
 "use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-module.exports = {
+const ReversiConst = {
     REVERSI_STS_NONE: 0,
     REVERSI_STS_BLACK: 1,
     REVERSI_STS_WHITE: 2,
@@ -41,4 +40,4 @@ module.exports = {
     DEF_MASU_CNT_16_VAL: 16,
     DEF_MASU_CNT_MAX_VAL: 16,
 };
-//# sourceMappingURL=ReversiConst.js.map
+module.exports = ReversiConst;

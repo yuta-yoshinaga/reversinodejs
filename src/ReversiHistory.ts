@@ -1,57 +1,35 @@
-////////////////////////////////////////////////////////////////////////////////
-/**	@file       ReversiHistory.ts
- *	@brief			リバーシ履歴クラス実装ファイル
- *	@author			Yuta Yoshinaga
- *	@date       2020.07.25
- *	$Version:		$
- *	$Revision:  $
+/*
+ * ReversiHistory.ts
+ * リバーシ履歴クラス実装ファイル
+ * Author: Yuta Yoshinaga
+ * Date: 2020.07.25
  *
- * (c) 2020 Yuta Yoshinaga.
+ * Copyright (c) 2020 Yuta Yoshinaga.
  *
- * - 本ソフトウェアの一部又は全てを無断で複写複製（コピー）することは、
- *   著作権侵害にあたりますので、これを禁止します。
- * - 本製品の使用に起因する侵害または特許権その他権利の侵害に関しては
- *   当方は一切その責任を負いません。
+ * This software is released under the MIT License. See LICENSE.
  */
-////////////////////////////////////////////////////////////////////////////////
 
-namespace ReversiHistoryWrap {
-  const ReversiPoint = require("./ReversiPoint");
+import ReversiPoint = require("./ReversiPoint");
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@class		ReversiHistory
-   *	@brief		リバーシ履歴クラス
-   */
-  ////////////////////////////////////////////////////////////////////////////////
-  module.exports = class ReversiHistory {
-    public point: typeof ReversiPoint;
-    public color: number;
+/** 1 手の履歴 */
+class ReversiHistory {
+  /** 置いたマス */
+  public point: ReversiPoint;
+  /** 置いた石の色 */
+  public color: number;
 
-    ////////////////////////////////////////////////////////////////////////////////
-    /**	@brief		コンストラクタ
-     *	@fn				public constructor()
-     *	@return		ありません
-     *	@author		Yuta Yoshinaga
-     *	@date			2020.07.25
-     */
-    ////////////////////////////////////////////////////////////////////////////////
-    public constructor() {
-      this.point = new ReversiPoint();
-      this.reset();
-    }
+  /** 空の履歴を作る */
+  public constructor() {
+    this.point = new ReversiPoint();
+    this.reset();
+  }
 
-    ////////////////////////////////////////////////////////////////////////////////
-    /**	@brief		リセット
-     *	@fn				public reset() : void
-     *	@return		ありません
-     *	@author		Yuta Yoshinaga
-     *	@date			2020.07.25
-     */
-    ////////////////////////////////////////////////////////////////////////////////
-    public reset(): void {
-      this.point.x = -1;
-      this.point.y = -1;
-      this.color = -1;
-    }
+  /** 履歴を消す */
+  public reset(): void {
+    this.point.x = -1;
+    this.point.y = -1;
+    this.color = -1;
   }
 }
+
+export = ReversiHistory;

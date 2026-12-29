@@ -1,67 +1,63 @@
-////////////////////////////////////////////////////////////////////////////////
-/**	@file       ReversiAnz.ts
- *	@brief			リバーシ解析クラス実装ファイル
- *	@author			Yuta Yoshinaga
- *	@date       2020.07.25
- *	$Version:		$
- *	$Revision:  $
+/*
+ * ReversiAnz.ts
+ * リバーシ解析クラス実装ファイル
+ * Author: Yuta Yoshinaga
+ * Date: 2020.07.25
  *
- * (c) 2017 Yuta Yoshinaga.
+ * Copyright (c) 2017 Yuta Yoshinaga.
  *
- * - 本ソフトウェアの一部又は全てを無断で複写複製（コピー）することは、
- *   著作権侵害にあたりますので、これを禁止します。
- * - 本製品の使用に起因する侵害または特許権その他権利の侵害に関しては
- *   当方は一切その責任を負いません。
+ * This software is released under the MIT License. See LICENSE.
  */
-////////////////////////////////////////////////////////////////////////////////
 
-////////////////////////////////////////////////////////////////////////////////
-/**	@class		ReversiAnz
- *	@brief		リバーシ解析クラス
- */
-////////////////////////////////////////////////////////////////////////////////
-module.exports = class ReversiAnz {
-  public min: number; //!< 最小値
-  public max: number; //!< 最大値
-  public avg: number; //!< 平均
-  public pointCnt: number; //!< 置けるポイント数
-  public edgeCnt: number; //!< 角を取れるポイント数
-  public edgeSideOneCnt: number; //!< 角一つ前を取れるポイント数
-  public edgeSideTwoCnt: number; //!< 角二つ前を取れるポイント数
-  public edgeSideThreeCnt: number; //!< 角三つ前を取れるポイント数
-  public edgeSideOtherCnt: number; //!< それ以外を取れるポイント数
-  public ownMin: number; //!< 最小値
-  public ownMax: number; //!< 最大値
-  public ownAvg: number; //!< 平均
-  public ownPointCnt: number; //!< 置けるポイント数
-  public ownEdgeCnt: number; //!< 角を取れるポイント数
-  public ownEdgeSideOneCnt: number; //!< 角一つ前を取れるポイント数
-  public ownEdgeSideTwoCnt: number; //!< 角二つ前を取れるポイント数
-  public ownEdgeSideThreeCnt: number; //!< 角三つ前を取れるポイント数
-  public ownEdgeSideOtherCnt: number; //!< それ以外を取れるポイント数
-  public badPoint: number; //!< 悪手ポイント
-  public goodPoint: number; //!< 良手ポイント
+/** あるマスに石を置いた場合の解析結果。own で始まる値は置いた側、付かない値は相手の、次の手を数えたもの。own の角や辺の数には、置いたマスも含む */
+class ReversiAnz {
+  /** 相手が 1 手で裏返せる石の数の最小値 */
+  public min: number;
+  /** 相手が 1 手で裏返せる石の数の最大値 */
+  public max: number;
+  /** 相手が 1 手で裏返せる石の数の平均 */
+  public avg: number;
+  /** 相手が置けるマスの数 */
+  public pointCnt: number;
+  /** 相手が角に置ける数 */
+  public edgeCnt: number;
+  /** 相手が角の隣に置ける数 */
+  public edgeSideOneCnt: number;
+  /** 相手が角から 2 つ離れたマスに置ける数 */
+  public edgeSideTwoCnt: number;
+  /** 相手が角から 3 つ以上離れた辺に置ける数 */
+  public edgeSideThreeCnt: number;
+  /** 相手がそのほかのマスに置ける数 */
+  public edgeSideOtherCnt: number;
+  /** 置いた側が 1 手で裏返せる石の数の最小値 */
+  public ownMin: number;
+  /** 置いた側が 1 手で裏返せる石の数の最大値 */
+  public ownMax: number;
+  /** 置いた側が 1 手で裏返せる石の数の平均 */
+  public ownAvg: number;
+  /** 置いた側が置けるマスの数 */
+  public ownPointCnt: number;
+  /** 置いた側が角に置ける数 */
+  public ownEdgeCnt: number;
+  /** 置いた側が角の隣に置ける数 */
+  public ownEdgeSideOneCnt: number;
+  /** 置いた側が角から 2 つ離れたマスに置ける数 */
+  public ownEdgeSideTwoCnt: number;
+  /** 置いた側が角から 3 つ以上離れた辺に置ける数 */
+  public ownEdgeSideThreeCnt: number;
+  /** 置いた側がそのほかのマスに置ける数 */
+  public ownEdgeSideOtherCnt: number;
+  /** 悪い手の点数。大きいほど悪い */
+  public badPoint: number;
+  /** 良い手の点数。大きいほど良い */
+  public goodPoint: number;
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief		コンストラクタ
-   *	@fn				public constructor()
-   *	@return		ありません
-   *	@author		Yuta Yoshinaga
-   *	@date			2020.07.25
-   */
-  ////////////////////////////////////////////////////////////////////////////////
+  /** 空の解析結果を作る */
   public constructor() {
     this.reset();
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief		リセット
-   *	@fn				public reset() : void
-   *	@return		ありません
-   *	@author		Yuta Yoshinaga
-   *	@date			2020.07.25
-   */
-  ////////////////////////////////////////////////////////////////////////////////
+  /** 解析結果を消す */
   public reset(): void {
     this.min = 0;
     this.max = 0;
@@ -85,15 +81,11 @@ module.exports = class ReversiAnz {
     this.goodPoint = 0;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			セッター
-   *	@fn         public setSession(session: any): void
-   *	@param[in]  session: any
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * セッションに保存した値から解析結果を復元する
+   *
+   * @param session - 保存した ReversiAnz の値
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public setSession(session: any): void {
     this.min = session.min;
     this.max = session.max;
@@ -116,4 +108,6 @@ module.exports = class ReversiAnz {
     this.badPoint = session.badPoint;
     this.goodPoint = session.goodPoint;
   }
-};
+}
+
+export = ReversiAnz;

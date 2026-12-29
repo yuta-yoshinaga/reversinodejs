@@ -1,0 +1,13 @@
+{
+  "name": "reversinodejs-api-docs",
+  "private": true,
+  "description": "TypeDoc needs the TypeScript 6 API, so it is installed apart from the server",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typedoc": "0.28.20",
+    "typescript": "6.0.3"
+  },
+  "overrides": {
+    "minimatch": "^11.0.9"
+  }
+}

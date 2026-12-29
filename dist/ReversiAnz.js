@@ -1,6 +1,5 @@
 "use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-module.exports = class ReversiAnz {
+class ReversiAnz {
     min;
     max;
     avg;
@@ -68,5 +67,5 @@ module.exports = class ReversiAnz {
         this.badPoint = session.badPoint;
         this.goodPoint = session.goodPoint;
     }
-};
-//# sourceMappingURL=ReversiAnz.js.map
+}
+module.exports = ReversiAnz;
