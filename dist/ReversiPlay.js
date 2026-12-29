@@ -112,12 +112,8 @@ var ReversiPlayWrap;
                     this.reversiPlayEnd();
                 }
             }
-            if (pass == 1) {
-                if (this.mSetting.mMode == ReversiConst.DEF_MODE_ONE) {
-                    if (this.mSetting.mAssist == ReversiConst.DEF_ASSIST_ON) {
-                        this.execMessage(LC_MSG_DRAW_INFO_ALL, null);
-                    }
-                }
+            if (pass == 1 && this.mSetting.mAssist == ReversiConst.DEF_ASSIST_ON) {
+                this.execMessage(LC_MSG_DRAW_INFO_ALL, null);
             }
             if (update == 1) {
                 var waitTime = 0;
