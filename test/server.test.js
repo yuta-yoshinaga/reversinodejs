@@ -203,7 +203,7 @@ test('the session cookie is secure behind the HTTPS proxy and works without it',
 
 test('answers 409 for a game that the server does not have, and starts none', async () => {
   await startServer();
-  for (const command of [{ func: 'reversiPlay', y: 2, x: 4 }, { func: 'reset' }]) {
+  for (const command of [{ func: 'reversiPlay', y: 2, x: 4 }, { func: 'reset' }, { func: 'redraw' }]) {
     const response = await post(command, {});
     assert.equal(response.status, 409, command.func);
     assert.deepEqual(await response.json(), { Auth: '', Callbacks: { Funcs: [] } });
@@ -242,6 +242,39 @@ test('settings that are not valid leave the game alone', async () => {
   // White can play 2,3 only after the move of black.
   const { body } = await send({ func: 'reversiPlay', y: 2, x: 3 }, cookie);
   assert.deepEqual(discs(body), ['2,3=2', '3,3=2']);
+});
+
+test('a reloaded page resumes its game', async () => {
+  await startServer();
+  const { cookie } = await send({ func: 'setSetting', para: TWO_PLAYERS });
+  await send({ func: 'reversiPlay', y: 2, x: 4 }, cookie);
+  const board = ['2,4=1', '3,3=1', '3,4=1', '4,3=2', '4,4=1'];
+
+  const hints = JSON.stringify({ ...JSON.parse(TWO_PLAYERS), Assist: 1 });
+  for (const command of [{ func: 'resume', para: TWO_PLAYERS }, { func: 'redraw' }, { func: 'resume', para: hints }]) {
+    const { body } = await send(command, cookie);
+    assert.equal(body.Auth, '[SUCCESS]');
+    assert.deepEqual(discs(body), board, command.func);
+  }
+  const { body } = await send({ func: 'reversiPlay', y: 2, x: 3 }, cookie);
+  // The hints draw every square again.
+  assert.deepEqual(discs(body), ['2,3=2', '2,4=1', '3,3=2', '3,4=1', '4,3=2', '4,4=1']);
+
+  for (const [name, fields] of Object.entries(BAD_SETTINGS)) {
+    assert.equal((await post({ func: 'resume', ...fields }, { cookie })).status, 400, name);
+  }
+  assert.equal(discs((await send({ func: 'redraw' }, cookie)).body).length, 6);
+});
+
+test('resume starts a new game without one, or with settings of another one', async () => {
+  await startServer();
+  const started = await send({ func: 'resume', para: TWO_PLAYERS });
+  assert.equal(started.body.Auth, '[SUCCESS]');
+  assert.equal(discs(started.body).length, 4);
+  await send({ func: 'reversiPlay', y: 2, x: 4 }, started.cookie);
+  const larger = JSON.stringify({ ...JSON.parse(TWO_PLAYERS), MasuCntMenu: 2, MasuCnt: 10 });
+  const { body } = await send({ func: 'resume', para: larger }, started.cookie);
+  assert.deepEqual(discs(body), ['4,4=1', '4,5=2', '5,4=2', '5,5=1']);
 });
 
 test('a restarted server reports the lost game, and the page can start a new one', async () => {
