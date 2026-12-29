@@ -228,44 +228,7 @@ class ReversiPlay {
       var waitTime = this.gameEndAnimExec(); // 終了アニメ実行
       this.mPlayLock = 1;
       this.wait(waitTime);
-      // *** ゲーム終了メッセージ *** //
-      var tmpMsg1, tmpMsg2, msgStr;
-      var blk, whi;
-      blk = this.mReversi.getBetCnt(ReversiConst.REVERSI_STS_BLACK);
-      whi = this.mReversi.getBetCnt(ReversiConst.REVERSI_STS_WHITE);
-      tmpMsg1 =
-        "プレイヤー1 = " + String(blk) + " プレイヤー2 = " + String(whi);
-      if (this.mSetting.mMode == ReversiConst.DEF_MODE_ONE) {
-        if (whi == blk) tmpMsg2 = "引き分けです。";
-        else if (whi < blk) {
-          if (this.mCurColor == ReversiConst.REVERSI_STS_BLACK)
-            tmpMsg2 = "あなたの勝ちです。";
-          else tmpMsg2 = "あなたの負けです。";
-        } else {
-          if (this.mCurColor == ReversiConst.REVERSI_STS_WHITE)
-            tmpMsg2 = "あなたの勝ちです。";
-          else tmpMsg2 = "あなたの負けです。";
-        }
-      } else {
-        if (whi == blk) tmpMsg2 = "引き分けです。";
-        else if (whi < blk) tmpMsg2 = "プレイヤー1の勝ちです。";
-        else tmpMsg2 = "プレイヤー2の勝ちです。";
-      }
-      msgStr = tmpMsg1 + tmpMsg2;
-      this.gameResult(
-        blk == whi
-          ? ReversiConst.REVERSI_STS_NONE
-          : blk > whi
-          ? ReversiConst.REVERSI_STS_BLACK
-          : ReversiConst.REVERSI_STS_WHITE,
-        this.mSetting.mMode == ReversiConst.DEF_MODE_ONE
-          ? this.mSetting.mPlayer
-          : 0,
-        this.mSetting.mMode == ReversiConst.DEF_MODE_ONE
-          ? this.mSetting.mType
-          : 0
-      );
-      this.viewMsgDlg("ゲーム終了", msgStr);
+      this.sendGameResult();
 
       if (this.mSetting.mEndAnim == ReversiConst.DEF_END_ANIM_ON) {
         // *** メッセージ送信 *** //
@@ -274,6 +237,62 @@ class ReversiPlay {
         this.execMessage(LC_MSG_CUR_STS, null);
       }
     }
+  }
+
+  /** 対局結果と終了メッセージを知らせる */
+  private sendGameResult(): void {
+    var tmpMsg1, tmpMsg2, msgStr;
+    var blk, whi;
+    blk = this.mReversi.getBetCnt(ReversiConst.REVERSI_STS_BLACK);
+    whi = this.mReversi.getBetCnt(ReversiConst.REVERSI_STS_WHITE);
+    tmpMsg1 = "プレイヤー1 = " + String(blk) + " プレイヤー2 = " + String(whi);
+    if (this.mSetting.mMode == ReversiConst.DEF_MODE_ONE) {
+      if (whi == blk) tmpMsg2 = "引き分けです。";
+      else if (whi < blk) {
+        if (this.mCurColor == ReversiConst.REVERSI_STS_BLACK) tmpMsg2 = "あなたの勝ちです。";
+        else tmpMsg2 = "あなたの負けです。";
+      } else if (this.mCurColor == ReversiConst.REVERSI_STS_WHITE) tmpMsg2 = "あなたの勝ちです。";
+      else tmpMsg2 = "あなたの負けです。";
+    } else if (whi == blk) tmpMsg2 = "引き分けです。";
+    else if (whi < blk) tmpMsg2 = "プレイヤー1の勝ちです。";
+    else tmpMsg2 = "プレイヤー2の勝ちです。";
+    msgStr = tmpMsg1 + tmpMsg2;
+    this.gameResult(
+      blk == whi ? ReversiConst.REVERSI_STS_NONE : blk > whi ? ReversiConst.REVERSI_STS_BLACK : ReversiConst.REVERSI_STS_WHITE,
+      this.mSetting.mMode == ReversiConst.DEF_MODE_ONE ? this.mSetting.mPlayer : 0,
+      this.mSetting.mMode == ReversiConst.DEF_MODE_ONE ? this.mSetting.mType : 0
+    );
+    this.viewMsgDlg("ゲーム終了", msgStr);
+  }
+
+  /** 現在の対局を変えずに盤を描き直す */
+  public redraw(): void {
+    if (this.mGameEndSts == 0) {
+      this.drawUpdateForcibly(this.mSetting.mAssist);
+      return;
+    }
+    this.drawUpdateForcibly(ReversiConst.DEF_ASSIST_OFF);
+    this.sendGameResult();
+  }
+
+  /**
+   * 同じ種類の未終了対局を新しい設定で続ける
+   *
+   * @param setting - 続行後に使う設定
+   * @returns 対局を続けた場合は true
+   */
+  public continueGame(setting: ReversiSetting): boolean {
+    if (
+      this.mGameEndSts != 0 ||
+      this.mSetting.mMode != setting.mMode ||
+      this.mSetting.mType != setting.mType ||
+      this.mSetting.mPlayer != setting.mPlayer ||
+      this.mSetting.mMasuCnt != setting.mMasuCnt
+    ) return false;
+    this.mSetting = setting;
+    this.applyGameSpd();
+    this.redraw();
+    return true;
   }
 
   /**
@@ -660,17 +679,7 @@ class ReversiPlay {
   public reset(): void {
     this.mPassEnaB = 0;
     this.mPassEnaW = 0;
-    if (this.mSetting.mGameSpd == ReversiConst.DEF_GAME_SPD_FAST) {
-      this.mSetting.mPlayDrawInterVal = ReversiConst.DEF_GAME_SPD_FAST_VAL; // 描画のインターバル(msec)
-      this.mSetting.mPlayCpuInterVal = ReversiConst.DEF_GAME_SPD_FAST_VAL2; // CPU対戦時のインターバル(msec)
-    } else if (this.mSetting.mGameSpd == ReversiConst.DEF_GAME_SPD_MID) {
-      this.mSetting.mPlayDrawInterVal = ReversiConst.DEF_GAME_SPD_MID_VAL; // 描画のインターバル(msec)
-      this.mSetting.mPlayCpuInterVal = ReversiConst.DEF_GAME_SPD_MID_VAL2; // CPU対戦時のインターバル(msec)
-    } else {
-      this.mSetting.mPlayDrawInterVal = ReversiConst.DEF_GAME_SPD_SLOW_VAL; // 描画のインターバル(msec)
-      this.mSetting.mPlayCpuInterVal = ReversiConst.DEF_GAME_SPD_SLOW_VAL2; // CPU対戦時のインターバル(msec)
-    }
-
+    this.applyGameSpd();
     this.mCurColor = this.mSetting.mPlayer;
     if (this.mSetting.mMode == ReversiConst.DEF_MODE_TWO)
       this.mCurColor = ReversiConst.REVERSI_STS_BLACK;
@@ -686,11 +695,7 @@ class ReversiPlay {
           Math.floor(Math.random() * pCnt)
         );
         if (pInfo != null) {
-          this.mReversi.setMasuSts(
-            ReversiConst.REVERSI_STS_BLACK,
-            pInfo.y,
-            pInfo.x
-          );
+          this.mReversi.setMasuSts(ReversiConst.REVERSI_STS_BLACK, pInfo.y, pInfo.x);
           if (this.mSetting.mType == ReversiConst.DEF_TYPE_HARD)
             this.mReversi.AnalysisReversi(this.mPassEnaB, this.mPassEnaW);
         }
@@ -705,6 +710,21 @@ class ReversiPlay {
     // *** 終了通知 *** //
     // *** メッセージ送信 *** //
     this.execMessage(LC_MSG_DRAW_END, null);
+  }
+
+  /** 対局の速さに応じた描画と CPU の待ち時間を設定する */
+  private applyGameSpd(): void {
+    if (this.mSetting.mGameSpd == ReversiConst.DEF_GAME_SPD_FAST) {
+      this.mSetting.mPlayDrawInterVal = ReversiConst.DEF_GAME_SPD_FAST_VAL; // 描画のインターバル(msec)
+      this.mSetting.mPlayCpuInterVal = ReversiConst.DEF_GAME_SPD_FAST_VAL2; // CPU対戦時のインターバル(msec)
+    } else if (this.mSetting.mGameSpd == ReversiConst.DEF_GAME_SPD_MID) {
+      this.mSetting.mPlayDrawInterVal = ReversiConst.DEF_GAME_SPD_MID_VAL; // 描画のインターバル(msec)
+      this.mSetting.mPlayCpuInterVal = ReversiConst.DEF_GAME_SPD_MID_VAL2; // CPU対戦時のインターバル(msec)
+    } else {
+      this.mSetting.mPlayDrawInterVal = ReversiConst.DEF_GAME_SPD_SLOW_VAL; // 描画のインターバル(msec)
+      this.mSetting.mPlayCpuInterVal = ReversiConst.DEF_GAME_SPD_SLOW_VAL2; // CPU対戦時のインターバル(msec)
+    }
+
   }
 
   /**
