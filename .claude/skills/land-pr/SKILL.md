@@ -26,4 +26,4 @@ If any gate condition fails, stop and report it.
 
 Merge only when the user has explicitly instructed you to merge this PR in the current session. Without that instruction, report the gate result and stop. The gate script itself never merges.
 
-A merge to `develop` deploys the Render development site. A merge to `master` deploys production and creates a GitHub Release, so confirm that separately.
+A merge to `develop` deploys the Render development site, and a merge to `master` deploys production, when it changes a file of the site (see Git workflow in `CLAUDE.md`). A merge to `master` always creates a GitHub Release, so confirm that separately.
