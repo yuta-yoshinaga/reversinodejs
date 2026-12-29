@@ -20,12 +20,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check shared hooks
+        run: bash scripts/shared-hooks.sh check
       - name: Run hook tests
         shell: bash
         run: |
           set -euo pipefail
           shopt -s nullglob
-          tests=(.claude/hooks/*.test.sh)
+          tests=(.claude/hooks/*.test.sh .claude/hooks/lib/*.test.sh .agents/hooks/*.test.sh)
           if ((${#tests[@]} == 0)); then
             echo 'No hook tests found' >&2
             exit 1

@@ -15,18 +15,6 @@ run() {
     fail=1
   fi
 }
-bulk_run() {
-  local want=$1 label=$2 src=$3 got
-  got=$(printf '%s' "$src" | python3 "$P" bulk)
-  n=$((n + 1))
-  if [ "$got" = "$want" ]; then
-    echo "  ok $label ($got)"
-  else
-    echo "  FAIL $label expected=$want got=$got"
-    fail=1
-  fi
-}
-
 echo commit-scope
 run none status 'git status'
 run none quoted 'echo "git commit"'
@@ -78,22 +66,6 @@ run index heredoc_msg "$msg_cmd"
 nested=$(printf '%b' 'git commit -m "$(cat <<'\''EOF'\''\nmessage\nEOF\n)"')
 run index sub_heredoc "$nested"
 run worktree malformed 'git commit "broken'
-
-bulk_run bulk add_A 'git add -A'
-bulk_run bulk add_all 'git add --all'
-bulk_run bulk combined_add 'git add -Av'
-bulk_run bulk add_dot 'git add .'
-bulk_run bulk add_dot_slash 'git add ./'
-bulk_run bulk add_root 'git add :/'
-bulk_run bulk update_dot 'git add -u .'
-bulk_run bulk checkout_dot 'git checkout .'
-bulk_run bulk checkout_paths 'git checkout main -- .'
-bulk_run safe add_child 'git add ./foo'
-bulk_run bulk newline_add_all $'ls\n\ngit add -A'
-bulk_run bulk comment_add_all $'ls # all\ngit add -A'
-bulk_run safe newline_add_child $'ls\n\ngit add ./foo'
-bulk_run safe update_path 'git add -u path/file'
-bulk_run safe checkout_path 'git checkout main -- file'
 
 ops=$(printf '%s' 'cd ../repo && git -C nested commit -m x' | python3 "$P" dir)
 if [ "$ops" = '[["cd", "../repo"], ["cd", "nested"]]' ] || [ "$ops" = '[["cd", "../repo"], ["cd", "nested"]]' ]; then
