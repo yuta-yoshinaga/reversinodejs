@@ -698,7 +698,7 @@ class ReversiPlay {
    *
    * @returns 対局の手
    */
-  private getMoves(): ReversiMove[] {
+  public getMoves(): ReversiMove[] {
     const moves: ReversiMove[] = [];
     for (let i = 0; i < this.mReversi.getHistoryCnt(); i++) {
       const { color, point } = this.mReversi.getHistory(i);
@@ -1003,6 +1003,24 @@ class ReversiPlay {
    */
   public getetSetting(): ReversiSetting {
     return this.mSetting;
+  }
+
+  /**
+   * 待ったを使った対局かを取得する
+   *
+   * @returns 使ったなら true
+   */
+  public isUndone(): boolean {
+    return this.mUndone;
+  }
+
+  /**
+   * 対局が終わったかを取得する
+   *
+   * @returns 終わったなら true
+   */
+  public isEnded(): boolean {
+    return this.mGameEndSts != 0;
   }
 
   /**

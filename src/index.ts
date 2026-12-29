@@ -16,6 +16,13 @@ import CallbacksJson = require("./CallbacksJson");
 import ReversiPlayDelegate = require("./ReversiPlayDelegate");
 import ReversiPlayInterfaceImpl = require("./ReversiPlayInterfaceImpl");
 import ResJson = require("./ResJson");
+import GameCookie = require("./GameCookie");
+
+const GAME_COOKIE = "reversi-game";
+
+// The first cookie with this name; browsers send the one with the longest path first.
+const readGameCookie = (header = ""): string | undefined =>
+  header.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${GAME_COOKIE}=`))?.slice(GAME_COOKIE.length + 1);
 
 const sess = {
   secret: sessionSecret,
@@ -70,26 +77,29 @@ app.post("/FrontController", (req, res) => {
       return;
     }
   }
+  let game: ReversiPlay | null = null;
+  if (req.session.rvPlay != null) {
+    game = new ReversiPlay();
+    game.setSession(req.session.rvPlay);
+  } else {
+    // The server loses its sessions when it stops, so the browser has a copy of the game.
+    game = GameCookie.decode(readGameCookie(req.headers.cookie));
+  }
   if (
-    req.session.rvPlay == null &&
+    game === null &&
     (body.func == "reversiPlay" || body.func == "reset" || body.func == "redraw" || body.func == "undo")
   ) {
     // Starting a new game here would answer for the lost one; the page starts over with setSetting.
     res.status(409).json({ Auth: "", Callbacks: { Funcs: [] } });
     return;
   }
-  const hasGame = req.session.rvPlay != null;
-  let rvPlay : ReversiPlay = new ReversiPlay();
-  if (!hasGame) {
-    console.log("session init!");
-  }else{
-    rvPlay.setSession(req.session.rvPlay);
-  }
+  if (game === null) console.log("session init!");
+  const rvPlay : ReversiPlay = game ?? new ReversiPlay();
   rvPlay.setmDelegate(new ReversiPlayDelegate(new ReversiPlayInterfaceImpl()));
   rvPlay.setmCallbacks(new CallbacksJson());
   let resJson = new ResJson();
   if (body.func == "setSetting" || body.func == "resume") {
-    if (body.func == "resume" && hasGame && rvPlay.continueGame(setting as ReversiSetting)) {
+    if (body.func == "resume" && game !== null && rvPlay.continueGame(setting as ReversiSetting)) {
       resJson.Auth = "[SUCCESS]";
     } else {
       rvPlay.setSetting(setting as ReversiSetting);
@@ -111,6 +121,15 @@ app.post("/FrontController", (req, res) => {
   }
   resJson.Callbacks = rvPlay.getmCallbacks();
   req.session.rvPlay = rvPlay;
+  const cookieOptions = {
+    path: "/FrontController",
+    httpOnly: true,
+    sameSite: "lax",
+    secure: req.secure,
+    maxAge: 30 * 24 * 60 * 60 * 1000,
+  };
+  if (rvPlay.isEnded()) res.clearCookie(GAME_COOKIE, cookieOptions);
+  else res.cookie(GAME_COOKIE, GameCookie.encode(rvPlay), cookieOptions);
   res.header("Content-Type", "application/json; charset=utf-8");
   res.send(resJson);
 });
