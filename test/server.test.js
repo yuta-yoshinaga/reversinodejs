@@ -327,7 +327,11 @@ class Browser {
     const response = await post(fields, cookie ? { cookie } : {});
     for (const line of response.headers.getSetCookie()) {
       const [name, value] = line.split(';')[0].split('=');
-      if (/Max-Age=0|Expires=Thu, 01 Jan 1970/.test(line)) this.jar.delete(name);
+      if (/Max-Age=0|Expires=Thu, 01 Jan 1970/.test(line)) {
+        // A browser removes only the cookie with the same path.
+        assert.match(line, /; Path=\/FrontController(;|$)/);
+        this.jar.delete(name);
+      }
       else this.jar.set(name, value);
     }
     return { status: response.status, body: await response.json() };
@@ -341,30 +345,31 @@ async function restartServer() {
 }
 
 test('a game goes on after a restart before any move', async () => {
-  const changes = { ...JSON.parse(TWO_PLAYERS), MasuCnt: 6, Assist: 1, GameSpd: 2, EndAnim: 1 };
+  const changes = { ...JSON.parse(TWO_PLAYERS), MasuCnt: 6, Assist: 1, GameSpd: 2, EndAnim: 1, EndDrawInterVal: 166 };
   await startServer();
   const page = new Browser();
   const steady = new Browser();
   const start = { func: 'setSetting', para: JSON.stringify(changes) };
   await page.post(start);
   await steady.post(start);
-  let ended = false;
-  let moves = 0;
-  while (!ended) {
-    let moved = false;
+  // First the whole game without a break, then the same moves with one before each.
+  const played = [];
+  for (let ended = false; !ended;) {
+    const before = played.length;
     for (let square = 0; square < 36 && !ended; square++) {
       const move = { func: 'reversiPlay', y: Math.floor(square / 6), x: square % 6 };
-      const want = await steady.post(move);
-      if (want.body.Callbacks.Funcs.some((call) => call.Param1 === 'エラー')) continue;
-      // The server does not find the session of this page any more, for one reason or the other.
-      if (moves % 8 === 3) await restartServer();
-      else page.jar.delete('connect.sid');
-      assert.deepEqual(await page.post(move), want, `move ${moves}`);
-      moves++;
-      moved = true;
-      ended = want.body.Callbacks.Funcs.some((call) => call.Param1 === 'ゲーム終了');
+      const reply = await steady.post(move);
+      if (reply.body.Callbacks.Funcs.some((call) => call.Param1 === 'エラー')) continue;
+      played.push([move, reply]);
+      ended = reply.body.Callbacks.Funcs.some((call) => call.Param1 === 'ゲーム終了');
     }
-    assert.ok(moved);
+    assert.ok(played.length > before);
+  }
+  for (const [n, [move, reply]] of played.entries()) {
+    // The server does not find the session of this page any more, for one reason or the other.
+    if (n % 8 === 3) await restartServer();
+    else page.jar.delete('connect.sid');
+    assert.deepEqual(await page.post(move), reply, `move ${n}`);
   }
   // There is nothing to bring back after the end.
   assert.equal(page.jar.has('reversi-game'), false);
@@ -403,6 +408,9 @@ test('an undo after a restart', async () => {
   await restartServer();
   assert.deepEqual(await page.post({ func: 'undo' }), before);
   assert.match(page.jar.get('reversi-game'), /\.8\.1\.24$/);
+  await restartServer();
+  assert.equal((await page.post({ func: 'reset' })).status, 200);
+  assert.match(page.jar.get('reversi-game'), /\.8\.0\.$/);
 });
 
 test('the game of the session wins over the cookie', async () => {

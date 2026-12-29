@@ -133,7 +133,9 @@ test('a game of another kind does not go on, and nothing changes', () => {
 });
 
 test('a finished game does not go on', () => {
-  const page = finished();
-  assert.equal(page.request((play) => play.continueGame(settingOf())), false);
-  assert.deepEqual(page.funcs, []);
+  for (const mMode of [0, 1]) {
+    const page = finished({ mMode });
+    assert.equal(page.request((play) => play.continueGame(settingOf({ mMode }))), false);
+    assert.deepEqual(page.funcs, []);
+  }
 });

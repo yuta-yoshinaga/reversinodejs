@@ -151,7 +151,9 @@ test('undo gives every earlier position back, also over passes', () => {
         const name = `${JSON.stringify(changes)}, round ${round}, turn ${i}`;
         assert.equal(page.position(), seen[i], name);
         assert.equal(page.last('Moves')[1], i > 0 ? '1' : '', name);
-        assert.equal(page.last('CurStsMsg')[0].match(/\d+/g).length, 4, name);
+        const { funcs } = page;
+        page.request((play) => play.redraw());
+        assert.deepEqual(funcs, page.funcs, name);
       }
       // Nothing is left but the opening move of the CPU, if it has one.
       page.undo();

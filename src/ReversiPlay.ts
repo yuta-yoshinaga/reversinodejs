@@ -739,6 +739,9 @@ class ReversiPlay {
     const game = new ReversiPlay();
     game.mSetting = setting;
     game.applyGameSpd();
+    // 終了時のアニメーションの間隔は Cookie にないので、画面と同じ式で決める
+    const ends = [ReversiConst.DEF_GAME_SPD_FAST_END, ReversiConst.DEF_GAME_SPD_MID_END, ReversiConst.DEF_GAME_SPD_SLOW_END];
+    setting.mEndDrawInterVal = Math.floor(ends[setting.mGameSpd] / (setting.mMasuCnt * setting.mMasuCnt));
     game.mReversi.setMasuCnt(setting.mMasuCnt);
     if (!game.replay(points.map(({ y, x }) => ({ color: ReversiConst.REVERSI_STS_NONE, y, x })))) return null;
     // 返答のあとは、必ず置ける色の番になる。CPU の番にはならない

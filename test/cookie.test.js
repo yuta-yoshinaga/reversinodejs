@@ -36,6 +36,7 @@ test('writes the settings and the moves as reversigo does', () => {
   assert.equal(GameCookie.encode(play), '2.1.2.1.1.1.1.6.0.1312');
   play.undo();
   assert.equal(GameCookie.encode(play), '2.1.2.1.1.1.1.6.1.13');
+  assert.equal(GameCookie.decode('2.1.2.1.1.1.1.6.1.13').mUndone, true);
 });
 
 test('keeps every setting that a game needs', () => {
@@ -46,6 +47,13 @@ test('keeps every setting that a game needs', () => {
     assert.ok(again, name);
     for (const field of [...Object.keys(DEFAULTS), 'mPlayDrawInterVal', 'mPlayCpuInterVal']) assert.equal(again.mSetting[field], play.mSetting[field], `${name} ${field}`);
     assert.deepEqual(drawn(again), drawn(play), name);
+  }
+});
+
+test('the end animation takes as long as the page asks for', () => {
+  // The cookie does not have this delay. The page sends the longest time divided by the squares.
+  for (const [mGameSpd, mMasuCnt, delay] of [[0, 8, 15], [1, 8, 46], [2, 6, 166], [1, 16, 11]]) {
+    assert.equal(GameCookie.decode(GameCookie.encode(start({ mMode: 1, mGameSpd, mMasuCnt }))).mSetting.mEndDrawInterVal, delay);
   }
 });
 
@@ -77,6 +85,7 @@ test('refuses everything that cannot happen in a game', () => {
     'a missing field': PLAYED.slice(2),
     'one more field': `${PLAYED}.0`,
     'very long': PLAYED + '0'.repeat(1 << 20),
+    'very long, but a number': `2.1.2.1.1.1.1.${'0'.repeat(600)}6.0.`,
     'an illegal move': `${PLAYED}00`,
     'half a move': `${PLAYED}1`,
     'not a digit': `${PLAYED}+1`,
