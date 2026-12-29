@@ -50,6 +50,7 @@ Lint runs Biome only; it does not format code. Rules disabled in `biome.json` ar
 - A push to `develop` deploys `reversinodejs-dev` at https://reversinodejs-dev.onrender.com, and a push to `master` deploys production at https://reversinodejs.onrender.com, when it changes a file of the site. Every push to `master` creates a tag and GitHub Release through `release-tag.yml`.
 - The Build Filters of both Render services list the files of the site: `package.json`, `package-lock.json`, `.node-version`, `tsconfig.json`, `src/**` and `public/**`. When the build or the server starts to use another file, add its path to both services. Otherwise a change to that file alone does not deploy, and Render reports no error.
 - The health check path of both services is `/`. It must keep answering 200 without starting a session.
+- `render services update` clears the Build Filters when the command does not name them. Pass every `--build-filter-path` and `--health-check-path /` with each update, and compare the service JSON before and after.
 - `develop` and `master` accept a pull request only after Hook Tests, Lint, Tests, Shared Page, Analyze (javascript-typescript, none) and CodeQL pass, and `develop` also needs Build API Docs. Before a pull request renames or removes one of these jobs, change the branch protection, or no pull request can be merged.
 - Commit, push, and pull request merge require an explicit instruction from the user in that session.
 - Use Conventional Commits: `<type>[optional scope]: <description>`.
