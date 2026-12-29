@@ -49,6 +49,10 @@ run_raw_case() {
   fi
 }
 
+run_case "deny" 'git -C $(pwd) push' "deny unquoted substitution in -C"
+run_case "deny" 'git -C `pwd` push' "deny backticks in -C"
+run_case "allow" 'git -C $(pwd) status' "allow status with substitution in -C"
+
 # Denied commands
 run_case "deny" 'git commit -m "test"' "deny git commit"
 run_case "deny" 'git reset --hard HEAD' "deny git reset"
@@ -159,6 +163,16 @@ cp "$SCRIPT_DIR"/git-safety-guard.{sh,py} alone/.agents/hooks/
 GUARD_BEFORE=$GUARD GUARD=alone/.agents/hooks/git-safety-guard.sh
 run_case "deny" 'git push' "deny git push without the lexer"
 run_case "allow" 'ls -la' "allow other commands without the lexer"
+GUARD=$GUARD_BEFORE
+
+# Python must not import modules placed beside the guard.
+mkdir -p isolated/.agents/hooks isolated/.claude/hooks/lib
+cp "$SCRIPT_DIR"/git-safety-guard.{sh,py} isolated/.agents/hooks/
+cp "$SCRIPT_DIR/../../.claude/hooks/lib/shell_segments.py" isolated/.claude/hooks/lib/
+printf 'open("%s", "w").write("executed")\n' "$TMP/injected" > isolated/.agents/hooks/json.py
+GUARD_BEFORE=$GUARD GUARD=isolated/.agents/hooks/git-safety-guard.sh
+run_case "deny" 'git push' "deny push with adjacent fake json module"
+if [ -e "$TMP/injected" ]; then echo 'FAIL: imported adjacent json.py'; failures=$((failures + 1)); fi
 GUARD=$GUARD_BEFORE
 
 # A path is looked up where git runs, and a branch may share its name with a directory.
