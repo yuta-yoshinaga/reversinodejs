@@ -23,7 +23,7 @@ npm run docs  # needs npm ci --prefix typedoc
 scripts/shared-page.sh check  # requires network access
 PORT=8080 npm start
 npm run dev
-for t in .claude/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done
+for t in .claude/hooks/*.test.sh .claude/hooks/lib/*.test.sh .agents/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done
 ```
 
 ## Architecture
@@ -50,6 +50,7 @@ Lint runs Biome only; it does not format code. Rules disabled in `biome.json` ar
 - A push to `develop` deploys `reversinodejs-dev` at https://reversinodejs-dev.onrender.com, and a push to `master` deploys production at https://reversinodejs.onrender.com, when it changes a file of the site. Every push to `master` creates a tag and GitHub Release through `release-tag.yml`.
 - The Build Filters of both Render services list the files of the site: `package.json`, `package-lock.json`, `.node-version`, `tsconfig.json`, `src/**` and `public/**`. When the build or the server starts to use another file, add its path to both services. Otherwise a change to that file alone does not deploy, and Render reports no error.
 - The health check path of both services is `/`. It must keep answering 200 without starting a session.
+- `render services update` clears the Build Filters when the command does not name them. Pass every `--build-filter-path` and `--health-check-path /` with each update, and compare the service JSON before and after.
 - `develop` and `master` accept a pull request only after Hook Tests, Lint, Tests, Shared Page, Analyze (javascript-typescript, none) and CodeQL pass, and `develop` also needs Build API Docs. Before a pull request renames or removes one of these jobs, change the branch protection, or no pull request can be merged.
 - Commit, push, and pull request merge require an explicit instruction from the user in that session.
 - Use Conventional Commits: `<type>[optional scope]: <description>`.
@@ -64,7 +65,9 @@ Lint runs Biome only; it does not format code. Rules disabled in `biome.json` ar
 
 ## Hooks and skill routing
 
-Hooks in `.claude/hooks/`: `bulk-add-guard`, `git-restore-guard`, `proc-kill-guard`, `unquoted-heredoc-backtick-guard`, `worktree-branch-guard`, `commit-sanity`, and `npm-gate`. `npm-gate` runs lint, typecheck and test in parallel on commit.
+Hooks in `.claude/hooks/`: `bulk-add-guard`, `git-restore-guard`, `proc-kill-guard`, `unquoted-heredoc-backtick-guard`, `worktree-branch-guard`, `commit-sanity`, and `npm-gate`. `npm-gate` runs lint, typecheck and test in parallel on commit, and checks for conflict markers in a one-line `git add && git commit` command. `git commit -a`, `-p`, and `<path>` are blocked; run `git add <file>` first.
+
+Shared hooks here are copies of the versions in `go_trumpcards`. Make shared hook changes there, then update this repository with `scripts/shared-hooks.sh sync <SHA>`; CI checks the copies. The shared file list is `.claude/hooks/shared-hooks.manifest`. `npm-gate` is specific to this repository.
 
 Hooks run before a command is approved, so start Python with `-I`, and in another repository do not run git commands that read the work tree (`status`, `diff`, `ls-files`): they start the program in its `core.fsmonitor`. `.agents/hooks/git-safety-guard` and `git-restore-guard` share the shell parser `.claude/hooks/lib/shell_segments.py`.
 

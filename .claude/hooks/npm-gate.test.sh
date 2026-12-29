@@ -32,6 +32,7 @@ n=0
 run() {
   local want=$1 name=$2 command=$3 start=${4:-$PROJECT} out got=pass
   out=$(cd "$start" && printf '{"tool_input":{"command":%s}}' "$(printf '%s' "$command" | jq -Rs .)" | CLAUDE_PROJECT_DIR="$PROJECT" bash "$HOOK")
+  LAST_OUT=$out
   [[ "$out" == *'"permissionDecision":"deny"'* ]] && got=block
   n=$((n + 1))
   if [ "$want" = "$got" ]; then
@@ -47,6 +48,33 @@ run pass irrelevant 'git status'
 printf 'notes\n' > notes.md
 git add notes.md
 run pass non_code 'git commit -m x'
+git read-tree --empty
+printf 'tracked baseline\n' > tracked.md
+git add tracked.md
+git -c core.hooksPath=/dev/null commit -qm baseline
+printf '<<<<<<< HEAD\n' > conflict.md
+: > "$CALL_LOG"
+run block untracked_conflict_add_commit 'git add conflict.md && git commit -m x'
+[[ "$LAST_OUT" == *'conflict.md'* ]] || { echo 'FAIL untracked conflict reason omitted filename'; fail=1; }
+git read-tree HEAD
+printf 'tracked baseline\n<<<<<<< branch\n' > tracked.md
+run block tracked_conflict 'git add tracked.md && git commit -m x'
+[[ "$LAST_OUT" == *'tracked.md'* ]] || { echo 'FAIL tracked conflict reason omitted filename'; fail=1; }
+git read-tree HEAD
+printf 'tracked baseline\n' > tracked.md
+rm -f conflict.md
+printf 'tracked baseline\n' > clean.md
+run pass clean_add_commit 'git add clean.md && git commit -m x'
+git read-tree HEAD
+printf 'prefix <<< in prose\n=======\n' > prose.md
+run pass markdown_nonmarkers 'git add prose.md && git commit -m x'
+git read-tree HEAD
+printf 'tracked baseline\n' > tracked.md
+printf '<<<<<<< foreign\n' > "$OTHER/conflict.md"
+git -C "$OTHER" add conflict.md
+: > "$CALL_LOG"
+run pass foreign_conflict 'cd "$OTHER" && git add conflict.md && git commit -m x'
+[ ! -s "$CALL_LOG" ] || { echo 'FAIL npm ran for foreign conflict'; fail=1; }
 git read-tree --empty
 printf 'const x = 1\n' > x.ts
 git add x.ts

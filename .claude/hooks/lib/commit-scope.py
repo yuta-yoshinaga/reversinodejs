@@ -217,53 +217,6 @@ def scope(source, depth=0):
     return answer
 
 
-def bulk_add(args):
-    """Whether `git add` takes in the whole worktree.
-
-    -A with a path is no wider than adding that path, so only the bare form counts.
-    Redirections are not paths: `git add -A 2>/dev/null` still adds everything.
-    """
-    everything = False
-    paths = []
-    options = True
-    i = 0
-    while i < len(args):
-        arg = args[i]
-        redirect = re.match(r"^\d*(?:>>?|<)&?", arg)
-        if redirect:
-            i += 1 if arg[redirect.end() :] else 2
-            continue
-        if options and arg == "--":
-            options = False
-        elif options and arg.startswith("-"):
-            if arg in ("-A", "--all") or (not arg.startswith("--") and "A" in arg[1:]):
-                everything = True
-        else:
-            paths.append(arg)
-        i += 1
-    if any(path in (".", "./", ":/") for path in paths):
-        return True
-    return everything and (not paths or any(path in ("*", "..", "../") for path in paths))
-
-
-def bulk(source):
-    try:
-        for segment, start in commands(tokenize(source)):
-            call = git_call(segment, start)
-            if not call:
-                continue
-            sub, args, _ = call
-            if sub == "add" and bulk_add(args):
-                return True
-            if sub == "checkout":
-                paths = args[args.index("--") + 1 :] if "--" in args else args
-                if any(a in (".", "./", ":/") for a in paths):
-                    return True
-    except ValueError:
-        return bool(re.search(r"\bgit\b.*\b(add|checkout)\b", source))
-    return False
-
-
 def directory_ops(source, depth=0):
     """Return statically known cd/-C operations before the first commit."""
     try:
@@ -306,9 +259,7 @@ def directory_ops(source, depth=0):
 def main():
     source = sys.stdin.read()
     mode = sys.argv[1] if len(sys.argv) > 1 else "scope"
-    if mode == "bulk":
-        print("bulk" if bulk(source) else "safe")
-    elif mode == "dir":
+    if mode == "dir":
         ops = directory_ops(source)
         print(json.dumps(ops) if ops is not None else "null")
     elif mode == "root":

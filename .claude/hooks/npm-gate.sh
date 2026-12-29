@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run the repository's npm checks before commits that include frontend files.
 # Resolve the commit's actual repository so hooks work across cd and git -C.
+# commit-sanity checks only the index; this gate also catches markers in a one-line add && commit.
 set -uo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -32,6 +33,26 @@ if [ "$TARGET_COMMON" != "$PROJECT_COMMON" ]; then
 fi
 
 cd "$ROOT" || { echo '{}'; exit 0; }
+if [ "$scope" = worktree ]; then
+  conflict_file=''
+  conflict_file=$(git diff --no-ext-diff --unified=0 HEAD -- 2>/dev/null | awk '
+    /^\+\+\+ b\// { file=substr($0, 7); next }
+    /^\+/ && ($0 ~ /^\+<<<<<<<[ \t]/ || $0 ~ /^\+>>>>>>>[ \t]/) { print file; exit }
+  ')
+  if [ -z "$conflict_file" ]; then
+    while IFS= read -r file; do
+      [ -n "$file" ] || continue
+      if LC_ALL=C grep -nE '^(<<<<<<<|>>>>>>>)[[:blank:]]' -- "$file" >/dev/null 2>&1; then
+        conflict_file=$file
+        break
+      fi
+    done < <(git ls-files -o --exclude-standard)
+  fi
+  if [ -n "$conflict_file" ]; then
+    jq -nc --arg file "$conflict_file" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:("Blocked: conflict marker found in " + $file + ". Resolve it before committing.")}}'
+    exit 0
+  fi
+fi
 files=$(git diff --cached --name-only)
 if [ "$scope" = worktree ]; then
   files+=$'\n'"$(git diff --name-only HEAD 2>/dev/null || true)"$'\n'"$(git ls-files -o --exclude-standard)"
