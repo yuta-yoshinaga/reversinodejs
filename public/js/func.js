@@ -251,9 +251,8 @@ function startPage() {
     });
     // storage.clear();
     var lReversiSetting = storage.getItem('appSetting-' + siteOptions.storage);
-    if (lReversiSetting != null) reversiSetting = JSON.parse(lReversiSetting);
+    if (lReversiSetting != null) reversiSetting = savedSetting(lReversiSetting);
     else storage.setItem('appSetting-' + siteOptions.storage, JSON.stringify(reversiSetting));
-    setColors(reversiSetting, reversiSetting, new ReversiSetting());
     set_menu_ui(reversiSetting);
     set_theme(reversiSetting.Theme);
     showRecord();
@@ -323,31 +322,9 @@ function startPage() {
         setting.Player = Number($("#mPlayer .active input").val());
         setting.Assist = Number($("#mAssist .active input").val());
         setting.GameSpd = Number($("#mGameSpd .active input").val());
-        if (setting.GameSpd == DEF_GAME_SPD_FAST) {
-            setting.PlayCpuInterVal = DEF_GAME_SPD_FAST_VAL2;
-            setting.PlayDrawInterVal = DEF_GAME_SPD_FAST_VAL;
-        } else if (setting.GameSpd == DEF_GAME_SPD_MID) {
-            setting.PlayCpuInterVal = DEF_GAME_SPD_MID_VAL2;
-            setting.PlayDrawInterVal = DEF_GAME_SPD_MID_VAL;
-        } else if (setting.GameSpd == DEF_GAME_SPD_SLOW) {
-            setting.PlayCpuInterVal = DEF_GAME_SPD_SLOW_VAL2;
-            setting.PlayDrawInterVal = DEF_GAME_SPD_SLOW_VAL;
-        }
         setting.EndAnim = Number($("#mEndAnim .active input").val());
         setting.MasuCntMenu = Number($("#mMasuCntMenu .active input").val());
-        if (setting.MasuCntMenu == DEF_MASU_CNT_6) {
-            setting.MasuCnt = DEF_MASU_CNT_6_VAL;
-        } else if (setting.MasuCntMenu == DEF_MASU_CNT_8) {
-            setting.MasuCnt = DEF_MASU_CNT_8_VAL;
-        } else if (setting.MasuCntMenu == DEF_MASU_CNT_10) {
-            setting.MasuCnt = DEF_MASU_CNT_10_VAL;
-        } else if (setting.MasuCntMenu == DEF_MASU_CNT_12) {
-            setting.MasuCnt = DEF_MASU_CNT_12_VAL;
-        } else if (setting.MasuCntMenu == DEF_MASU_CNT_14) {
-            setting.MasuCnt = DEF_MASU_CNT_14_VAL;
-        } else if (setting.MasuCntMenu == DEF_MASU_CNT_16) {
-            setting.MasuCnt = DEF_MASU_CNT_16_VAL;
-        }
+        setDerived(setting);
         setting.Theme = $("#mTheme .active input").val();
         setColors(setting, {
             PlayerColor1: $('#mPlayerColor1 input').val(),
@@ -492,6 +469,55 @@ function set_menu_ui(setting) {
     ele = $('#mBorderColor input').minicolors('value', setting.BorderColor);
 }
 
+// savedSetting reads the stored settings. A value that the dialog does not offer becomes the default,
+// because the server would refuse it and the page could not draw the board.
+function savedSetting(text) {
+    var setting = new ReversiSetting();
+    var saved = null;
+    try {
+        saved = JSON.parse(text);
+    } catch (e) {
+        // unreadable settings become the defaults
+    }
+    saved = saved || {};
+    ['Mode', 'Type', 'Player', 'Assist', 'GameSpd', 'EndAnim', 'MasuCntMenu', 'Theme'].forEach(function(key) {
+        $('#m' + key + ' input').each(function() {
+            var value = key == 'Theme' ? this.value : Number(this.value);
+            if (saved[key] === value) setting[key] = value;
+        });
+    });
+    setDerived(setting);
+    setColors(setting, saved, setting);
+    return setting;
+}
+
+// setDerived sets the values that follow from the game speed and the entry for the board size.
+function setDerived(setting) {
+    if (setting.GameSpd == DEF_GAME_SPD_FAST) {
+        setting.PlayCpuInterVal = DEF_GAME_SPD_FAST_VAL2;
+        setting.PlayDrawInterVal = DEF_GAME_SPD_FAST_VAL;
+    } else if (setting.GameSpd == DEF_GAME_SPD_MID) {
+        setting.PlayCpuInterVal = DEF_GAME_SPD_MID_VAL2;
+        setting.PlayDrawInterVal = DEF_GAME_SPD_MID_VAL;
+    } else if (setting.GameSpd == DEF_GAME_SPD_SLOW) {
+        setting.PlayCpuInterVal = DEF_GAME_SPD_SLOW_VAL2;
+        setting.PlayDrawInterVal = DEF_GAME_SPD_SLOW_VAL;
+    }
+    if (setting.MasuCntMenu == DEF_MASU_CNT_6) {
+        setting.MasuCnt = DEF_MASU_CNT_6_VAL;
+    } else if (setting.MasuCntMenu == DEF_MASU_CNT_8) {
+        setting.MasuCnt = DEF_MASU_CNT_8_VAL;
+    } else if (setting.MasuCntMenu == DEF_MASU_CNT_10) {
+        setting.MasuCnt = DEF_MASU_CNT_10_VAL;
+    } else if (setting.MasuCntMenu == DEF_MASU_CNT_12) {
+        setting.MasuCnt = DEF_MASU_CNT_12_VAL;
+    } else if (setting.MasuCntMenu == DEF_MASU_CNT_14) {
+        setting.MasuCnt = DEF_MASU_CNT_14_VAL;
+    } else if (setting.MasuCntMenu == DEF_MASU_CNT_16) {
+        setting.MasuCnt = DEF_MASU_CNT_16_VAL;
+    }
+}
+
 // playSettings returns the settings that affect the game, so not the theme and the colors.
 function playSettings(s) {
     return [s.Mode, s.Type, s.Player, s.Assist, s.GameSpd, s.EndAnim, s.MasuCnt].join();
@@ -500,7 +526,7 @@ function playSettings(s) {
 // setColors sets the colors, and takes the one of fallback for a value that is no color.
 function setColors(setting, colors, fallback) {
     ['PlayerColor1', 'PlayerColor2', 'BackGroundColor', 'BorderColor'].forEach(function(key) {
-        var valid = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(colors[key]);
+        var valid = typeof colors[key] == 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(colors[key]);
         setting[key] = valid ? colors[key] : fallback[key];
     });
 }

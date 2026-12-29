@@ -22,6 +22,8 @@
 # does the same job and keeps the work reachable.
 #
 # `git restore --staged <path>` only rewrites the index, so it is left alone.
+# lib/shell_segments.py reads the command and names its known limits. switch
+# --discard-changes, reset --hard, and clean are outside this guard.
 #
 # Reads the hook payload on stdin, writes a hook decision object on stdout.
 #
@@ -33,93 +35,99 @@
 # Every guard in this repo used the kill switch until 2026-08-16; that is what
 # was behind the recurring "a hook block ended my turn" failures.
 set -uo pipefail
-
 payload=$(cat)
 cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // ""')
-
-# Split a command fragment into arguments the way a shell would quote them, without
-# evaluating anything. Plain word splitting loses `"docs/my file.md"` to two bogus
-# tokens, neither of which matches a real path, so `git status` comes back clean for
-# both and the guard waves the command through -- failing OPEN, which is the one
-# way a guard must never fail. xargs honours quotes and backslashes and performs no
-# substitution, so nothing in the command string can execute here.
-split_args() {
-  printf '%s' "$1" | xargs -n1 2>/dev/null
-}
-
-# Collect the paths a restoring command would overwrite. Empty = not our business.
-paths=()
-parse_failed=0
-case "$cmd" in
-  # `git checkout ... -- <paths>` (with or without a ref before the --)
-  *git\ checkout\ *--\ *)
-    after_sep=${cmd#*--\ }
-    mapfile -t paths < <(split_args "$after_sep")
-    [ -n "$after_sep" ] && [ ${#paths[@]} -eq 0 ] && parse_failed=1
-    ;;
-  # `git restore <paths>`, unless it only touches the index.
-  *git\ restore\ *)
-    case "$cmd" in
-      *--staged*)
-        # --staged alone is index-only and safe; --staged --worktree is not.
-        case "$cmd" in *--worktree*) ;; *) echo '{}'; exit 0 ;; esac
-        ;;
-    esac
-    rest=${cmd#*git restore }
-    mapfile -t tokens < <(split_args "$rest")
-    [ -n "$rest" ] && [ ${#tokens[@]} -eq 0 ] && parse_failed=1
-    for tok in "${tokens[@]}"; do
-      case "$tok" in -*) continue ;; esac
-      paths+=("$tok")
-    done
-    ;;
-  *)
-    echo '{}'; exit 0
-    ;;
-esac
-
-# Unbalanced quotes and the like leave xargs with nothing. Refuse rather than guess:
-# this is a data-loss guard, so an unparseable restore is exactly the case where
-# waving it through is worst.
-if [ "$parse_failed" -eq 1 ]; then
-  jq -nc '{
-    hookSpecificOutput: {
-      hookEventName: "PreToolUse",
-      permissionDecision: "deny",
-      permissionDecisionReason: ("Blocked: could not parse the paths out of this restore command (unbalanced quotes?), " +
-                 "so it cannot be checked for uncommitted work. Refusing to guess -- rerun with simple " +
-                 "quoting, or use `git stash push -- <paths>` which is recoverable either way.")
-    }
-  }'
+if ! command -v python3 >/dev/null 2>&1; then
+  if printf '%s\n' "$cmd" | grep -Eq '(^|[;&|()[:space:]])git([[:space:]]+(-C|-c|--git-dir|--work-tree|--namespace|--exec-path)(=[^[:space:]]+)?([[:space:]]+[^[:space:];&|()]+)?|[[:space:]]+--no-pager)*[[:space:]]+(restore|checkout)([[:space:];&|()]|$)'; then
+    jq -nc '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"Blocked: cannot safely inspect restore or checkout because python3 is required; install python3 to check whether tracked changes would be overwritten."}}'
+  else
+    echo '{}'
+  fi
   exit 0
 fi
-
-[ ${#paths[@]} -eq 0 ] && { echo '{}'; exit 0; }
-
-# A path is at risk when git reports a worktree modification for it. The second
-# column of --porcelain is the worktree status; ' ' there means the change is
-# staged only, which `git checkout --` would still overwrite, so treat any
-# non-clean entry as at risk.
-at_risk=""
-for p in "${paths[@]}"; do
-  status=$(git status --porcelain -- "$p" 2>/dev/null)
-  [ -n "$status" ] && at_risk+="${status}"$'\n'
-done
-
-if [ -z "$at_risk" ]; then
-  echo '{}'
-  exit 0
-fi
-
-jq -nc --arg files "$(printf '%s' "$at_risk" | sed '/^$/d')" '{
-  hookSpecificOutput: {
-    hookEventName: "PreToolUse",
-    permissionDecision: "deny",
-    permissionDecisionReason: ("Blocked: this would discard uncommitted changes with no way back. " +
-               "It prints nothing on success, so the loss is silent and the next green " +
-               "test run reads like confirmation.\n\nAt risk:\n" + $files +
-               "\n\nUse `git stash push -- <paths>` instead (recoverable via `git stash pop`), " +
-               "or commit first. If you are restoring a file you deliberately broke for a " +
-               "test, stash before breaking it rather than restoring after.")
-  }
-}'
+# The command comes through a file descriptor, because a long one does not fit into an argument.
+python3 -I -B - "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/shell_segments.py" 3< <(printf '%s' "$cmd") <<'PY'
+import importlib.util, json, os, re, subprocess, sys
+parser_path = sys.argv[1]
+with open(3, encoding='utf-8', errors='replace') as text: source = text.read()
+def deny(reason):
+    print(json.dumps({'hookSpecificOutput': {'hookEventName':'PreToolUse','permissionDecision':'deny','permissionDecisionReason':reason}}))
+spec = importlib.util.spec_from_file_location('shell_segments', parser_path)
+module = importlib.util.module_from_spec(spec)
+try:
+    spec.loader.exec_module(module)
+    hook_cwd = os.getcwd()
+    commands = module.commands(source, hook_cwd)
+except Exception:
+    fallback = r'\bgit(?:\s+(?:-C|-c|--git-dir|--work-tree|--namespace|--exec-path)(?:=\S+|\s+[^\s;&|()]+)|\s+--no-pager)*\s+(?:restore|checkout)\b'
+    if re.search(fallback, source): deny('Blocked: could not parse a restore or checkout command safely.')
+    else: print('{}')
+    sys.exit(0)
+def status(path, root, untracked):
+    # Only a path from a commit can overwrite an untracked file.
+    files = '--untracked-files=' + ('all' if untracked else 'no')
+    try:
+        target_common = subprocess.run(['git','-C',root,'rev-parse','--git-common-dir'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+        hook_common = subprocess.run(['git','rev-parse','--git-common-dir'],cwd=hook_cwd,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+        # rev-parse runs neither fsmonitor nor filters; status can run both from
+        # the target's own config, and this guard runs before approval.
+        if target_common.returncode == 0:
+            target_dir = os.path.realpath(os.path.join(root,target_common.stdout.strip()))
+            hook_dir = os.path.realpath(os.path.join(hook_cwd,hook_common.stdout.strip())) if hook_common.returncode == 0 else None
+            if target_dir != hook_dir:
+                deny('Blocked: this path is in a different repository and cannot be inspected safely; use `git stash push -- <path>` to preserve and restore the work.')
+                sys.exit(0)
+        result = subprocess.run(['git','-C',root,'-c','core.fsmonitor=false','status','--porcelain',files,'--',path],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+        if result.returncode == 0: return bool(result.stdout.strip())
+        retry = subprocess.run(['git','-c','core.fsmonitor=false','status','--porcelain',files,'--',path],cwd=hook_cwd,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+        if retry.returncode == 0: return bool(retry.stdout.strip())
+        inside = subprocess.run(['git','rev-parse','--is-inside-work-tree'],cwd=hook_cwd,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode == 0
+        return inside
+    except OSError: return True
+for name, args, cwd in commands:
+    if name!='git': continue
+    root, op, a = module.git_call(args, cwd)
+    if op not in {'restore','checkout'}: continue
+    paths=[]; from_commit=False
+    if op=='restore':
+        staged=worktree=False; j=0
+        while j<len(a):
+            x=a[j]; j+=1
+            if x=='--': paths.extend(a[j:]); break
+            if x=='--staged': staged=True
+            elif x=='--worktree': worktree=True
+            elif x=='--source': from_commit=True; j+=1
+            elif x.startswith('--source='): from_commit=True
+            elif x.startswith('-') and not x.startswith('--'):
+                flags, source_flag, ref = x.partition('s')
+                staged |= 'S' in flags; worktree |= 'W' in flags
+                from_commit |= bool(source_flag)
+                if source_flag and not ref: j+=1
+            elif not x.startswith('-'): paths.append(x)
+        if staged and not worktree: continue
+    else:
+        if '--' in a:
+            paths=a[a.index('--')+1:]
+            from_commit=any(not x.startswith('-') for x in a[:a.index('--')])
+        else:
+            positional=[]; j=0; skip=False
+            while j<len(a):
+                x=a[j]
+                if skip: skip=False; j+=1; continue
+                if module.takes_new_branch(x): skip=True; j+=1; continue
+                if x.startswith('-'): j+=1; continue
+                positional.append(x); j+=1
+            if positional:
+                resolves=subprocess.run(['git','-C',root,'rev-parse','--verify',f'{positional[0]}^{{commit}}'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
+                if not resolves and len(positional)==1 and not set(positional[0])&set('*?[:\\') and not os.path.lexists(os.path.join(root,positional[0])):
+                    # git makes a local branch when only a remote has one of this name.
+                    remote=subprocess.run(['git','-C',root,'for-each-ref','refs/remotes/*/'+positional[0]],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+                    resolves=bool(remote.stdout.strip())
+                paths=positional[1:] if resolves else positional
+                from_commit=resolves and len(positional)>1
+            if any(x=='--force' or (x.startswith('-') and not x.startswith('--') and 'f' in x and not x.startswith(('-b','-B'))) for x in a): paths+=[':/']
+    if any(status(path,root,from_commit) for path in paths):
+        deny('Blocked: this restore or checkout would overwrite tracked uncommitted changes.')
+        sys.exit(0)
+print('{}')
+PY

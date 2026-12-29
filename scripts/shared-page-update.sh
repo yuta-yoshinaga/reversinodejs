@@ -74,7 +74,6 @@ $files
 
 - [ ] \`docs/page-server-contract.md\` の差分にサーバーの対応が必要な変更がない
 - [ ] 新しい \`features\` が増えていない（このサーバーは \`features: ['GameResult']\`）
-- [ ] \`public/check-setting.js\` が要らなくなっていないか確認した（共通の \`func.js\` が壊れた Theme を直すようになったら外す）
 - [ ] PC とスマホの幅で対局を最後まで行える
 - [ ] \`index.html\` の \`<head>\` の差分を確認した
 

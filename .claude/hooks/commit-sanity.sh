@@ -28,6 +28,22 @@ ROOT=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || {
   echo '{}'
   exit 0
 }
+PROJECT=${CLAUDE_PROJECT_DIR:-$PWD}
+# Hooks inspect commands before approval, so avoid running repository-controlled
+# git helpers such as core.fsmonitor when the target is another repository.
+PROJECT_COMMON=$(git -C "$PROJECT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || {
+  echo '{}'
+  exit 0
+}
+TARGET_COMMON=$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || {
+  echo '{}'
+  exit 0
+}
+if [ "$PROJECT_COMMON" != "$TARGET_COMMON" ]; then
+  echo '{}'
+  exit 0
+fi
+
 cd "$ROOT" || { echo '{}'; exit 0; }
 
 allows_empty=0

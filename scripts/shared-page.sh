@@ -64,14 +64,13 @@ for name in "${source_files[@]}"; do
   fi
 done
 
-python3 - "$source_root/public/index.html" "$temp/index.html" <<'PY'
+python3 -I - "$source_root/public/index.html" "$temp/index.html" <<'PY'
 import pathlib
 import sys
 
 source = pathlib.Path(sys.argv[1]).read_bytes()
 replacements = [
     (b"        Reversi.start('#reversi');", b"        Reversi.start('#reversi', { storage: 'nodejs', features: ['GameResult'] });"),
-    (b'    <script src="./js/func.js"></script>', b'    <script src="./js/func.js"></script>\n    <script src="./check-setting.js"></script>'),
     (b'    <meta property="og:image" content="https://reversigo.onrender.com/images/preview.png">', b'    <meta property="og:image" content="https://reversinodejs.onrender.com/images/preview.png">'),
 ]
 lines = source.splitlines(keepends=True)
