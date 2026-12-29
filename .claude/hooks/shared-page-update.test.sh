@@ -52,7 +52,7 @@ case_release_payload() {
   [[ $(git -C "$TMP/repo" diff-tree --no-commit-id --name-only -r HEAD | sort | tr '\n' ' ') == 'public/css/asset.txt public/fonts/asset.txt public/images/asset.txt public/index.html public/js/asset.txt public/manifest.json scripts/shared-page.version ' ]] || return 1
   [[ $(git -C "$TMP/repo" show HEAD:README.md) == base ]] || return 1
   calls_have 'pr create --base develop --head chore/shared-page --title feat: use the page of reversigo v2.0.0' || return 1
-  grep -Fq "features: ['GameResult']" "$TMP/shared-page-pr.md" && grep -Fq '変更した `public/` のファイル' "$TMP/shared-page-pr.md" && ! grep -q 'check-setting' "$TMP/shared-page-pr.md"
+  grep -Fq "features: ['resume', 'redraw', 'changeSettings', 'GameResult']" "$TMP/shared-page-pr.md" && grep -Fq '変更した `public/` のファイル' "$TMP/shared-page-pr.md" && ! grep -q 'check-setting' "$TMP/shared-page-pr.md"
 }
 case_deleted_payload() {
   setup_repo || return 1

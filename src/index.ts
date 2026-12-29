@@ -63,7 +63,7 @@ app.post("/FrontController", (req, res) => {
   // Express 5 leaves the body undefined when no parser reads it.
   const body = req.body || {};
   let setting: ReversiSetting | null = null;
-  if (body.func == "setSetting") {
+  if (body.func == "setSetting" || body.func == "resume") {
     setting = ReversiSetting.fromPara(body.para);
     if (setting === null) {
       res.status(400).json({ Auth: "", Callbacks: { Funcs: [] } });
@@ -72,7 +72,7 @@ app.post("/FrontController", (req, res) => {
   }
   if (
     req.session.rvPlay == null &&
-    (body.func == "reversiPlay" || body.func == "reset")
+    (body.func == "reversiPlay" || body.func == "reset" || body.func == "redraw")
   ) {
     // Starting a new game here would answer for the lost one; the page starts over with setSetting.
     res.status(409).json({ Auth: "", Callbacks: { Funcs: [] } });
@@ -87,9 +87,16 @@ app.post("/FrontController", (req, res) => {
   rvPlay.setmDelegate(new ReversiPlayDelegate(new ReversiPlayInterfaceImpl()));
   rvPlay.setmCallbacks(new CallbacksJson());
   let resJson = new ResJson();
-  if (body.func == "setSetting") {
-    rvPlay.setSetting(setting as ReversiSetting);
-    rvPlay.reset();
+  if (body.func == "setSetting" || body.func == "resume") {
+    if (body.func == "resume" && rvPlay.continueGame(setting as ReversiSetting)) {
+      resJson.Auth = "[SUCCESS]";
+    } else {
+      rvPlay.setSetting(setting as ReversiSetting);
+      rvPlay.reset();
+      resJson.Auth = "[SUCCESS]";
+    }
+  } else if (body.func == "redraw") {
+    rvPlay.redraw();
     resJson.Auth = "[SUCCESS]";
   } else if (body.func == "reset") {
     rvPlay.reset();

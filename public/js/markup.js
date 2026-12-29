@@ -43,13 +43,13 @@ var REVERSI_MARKUP = `
                         <hr>
                     </div>
                     <div class="appMenuGrp col-sm-4 col-xs-6" id="mPlayer">
-                        <div>色</div>
+                        <div>先手・後手</div>
                         <hr>
-                        <div class="btn-group" data-toggle="buttons" role="radiogroup" aria-label="色">
+                        <div class="btn-group" data-toggle="buttons" role="radiogroup" aria-label="先手・後手">
                             <label class="btn btn-info btn-sm">
-                                <input type="radio" name="mPlayer" autocomplete="off" value="1">ﾌﾟﾚｲﾔｰ1</label>
+                                <input type="radio" name="mPlayer" autocomplete="off" value="1">先手</label>
                             <label class="btn btn-info btn-sm">
-                                <input type="radio" name="mPlayer" autocomplete="off" value="2">ﾌﾟﾚｲﾔｰ2</label>
+                                <input type="radio" name="mPlayer" autocomplete="off" value="2">後手</label>
                         </div>
                         <hr>
                     </div>
