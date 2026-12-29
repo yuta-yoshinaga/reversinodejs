@@ -62,7 +62,8 @@ async function send(fields, cookie) {
     headers: cookie ? { cookie } : {},
   });
   assert.equal(response.status, 200);
-  const setCookie = response.headers.getSetCookie().map((value) => value.split(';')[0])[0];
+  // Only the session, so that these games are not brought back by the game cookie.
+  const setCookie = response.headers.getSetCookie().map((value) => value.split(';')[0]).find((value) => value.startsWith('connect.sid='));
   return { cookie: setCookie ?? cookie, setCookie, body: await response.json() };
 }
 
@@ -137,7 +138,7 @@ test('refuses a move on a square that is not legal', async () => {
   const { body } = await send({ func: 'reversiPlay', y: 0, x: 0 }, cookie);
   assert.deepEqual(
     body.Callbacks.Funcs.map((call) => [call.Function, call.Param1, call.Param2]),
-    [['ViewMsgDlg', 'エラー', 'そのマスには置けません。']]
+    [['ViewMsgDlg', 'エラー', 'そのマスには置けません。'], ['Moves', '', '']]
   );
 });
 
@@ -147,7 +148,7 @@ test('refuses a move outside the largest board', async () => {
   const { cookie } = await send({ func: 'setSetting', para });
   for (const [y, x] of [[16, 0], [0, 16]]) {
     const { body } = await send({ func: 'reversiPlay', y, x }, cookie);
-    assert.deepEqual(body.Callbacks.Funcs.map((call) => call.Function), ['ViewMsgDlg'], `${y},${x}`);
+    assert.deepEqual(body.Callbacks.Funcs.map((call) => call.Function), ['ViewMsgDlg', 'Moves'], `${y},${x}`);
   }
 });
 
@@ -191,19 +192,24 @@ test('accepts a command from its own page', async () => {
   }
 });
 
-test('the session cookie is secure behind the HTTPS proxy and works without it', async () => {
+test('the cookies are secure behind the HTTPS proxy and work without it', async () => {
   await startServer();
   const attributes = async (headers) => {
-    const [cookie] = (await post({ func: 'setSetting', para: TWO_PLAYERS }, headers)).headers.getSetCookie();
-    return cookie.split('; ').slice(1).sort();
+    const cookies = (await post({ func: 'setSetting', para: TWO_PLAYERS }, headers)).headers.getSetCookie();
+    return Object.fromEntries(cookies.map((cookie) => {
+      const [value, ...rest] = cookie.split('; ');
+      return [value.split('=')[0], rest.filter((part) => !part.startsWith('Expires=')).sort()];
+    }));
   };
-  assert.deepEqual(await attributes({ 'x-forwarded-proto': 'https' }), ['HttpOnly', 'Path=/', 'SameSite=Lax', 'Secure']);
-  assert.deepEqual(await attributes({}), ['HttpOnly', 'Path=/', 'SameSite=Lax']);
+  const session = ['HttpOnly', 'Path=/', 'SameSite=Lax'];
+  const game = ['HttpOnly', 'Max-Age=2592000', 'Path=/FrontController', 'SameSite=Lax'];
+  assert.deepEqual(await attributes({}), { 'connect.sid': session, 'reversi-game': game });
+  assert.deepEqual(await attributes({ 'x-forwarded-proto': 'https' }), { 'connect.sid': [...session, 'Secure'], 'reversi-game': [...game, 'Secure'] });
 });
 
 test('answers 409 for a game that the server does not have, and starts none', async () => {
   await startServer();
-  for (const command of [{ func: 'reversiPlay', y: 2, x: 4 }, { func: 'reset' }]) {
+  for (const command of [{ func: 'reversiPlay', y: 2, x: 4 }, { func: 'reset' }, { func: 'redraw' }, { func: 'undo' }]) {
     const response = await post(command, {});
     assert.equal(response.status, 409, command.func);
     assert.deepEqual(await response.json(), { Auth: '', Callbacks: { Funcs: [] } });
@@ -244,6 +250,62 @@ test('settings that are not valid leave the game alone', async () => {
   assert.deepEqual(discs(body), ['2,3=2', '3,3=2']);
 });
 
+test('a reloaded page resumes its game', async () => {
+  await startServer();
+  const { cookie } = await send({ func: 'setSetting', para: TWO_PLAYERS });
+  await send({ func: 'reversiPlay', y: 2, x: 4 }, cookie);
+  const board = ['2,4=1', '3,3=1', '3,4=1', '4,3=2', '4,4=1'];
+
+  const hints = JSON.stringify({ ...JSON.parse(TWO_PLAYERS), Assist: 1 });
+  for (const command of [{ func: 'resume', para: TWO_PLAYERS }, { func: 'redraw' }, { func: 'resume', para: hints }]) {
+    const { body } = await send(command, cookie);
+    assert.equal(body.Auth, '[SUCCESS]');
+    assert.deepEqual(discs(body), board, command.func);
+  }
+  const { body } = await send({ func: 'reversiPlay', y: 2, x: 3 }, cookie);
+  // The hints draw every square again.
+  assert.deepEqual(discs(body), ['2,3=2', '2,4=1', '3,3=2', '3,4=1', '4,3=2', '4,4=1']);
+
+  for (const [name, fields] of Object.entries(BAD_SETTINGS)) {
+    assert.equal((await post({ func: 'resume', ...fields }, { cookie })).status, 400, name);
+  }
+  assert.equal(discs((await send({ func: 'redraw' }, cookie)).body).length, 6);
+});
+
+test('resume starts a new game without one, or with settings of another one', async () => {
+  await startServer();
+  const started = await send({ func: 'resume', para: TWO_PLAYERS });
+  assert.equal(started.body.Auth, '[SUCCESS]');
+  assert.equal(discs(started.body).length, 4);
+  await send({ func: 'reversiPlay', y: 2, x: 4 }, started.cookie);
+  const larger = JSON.stringify({ ...JSON.parse(TWO_PLAYERS), MasuCntMenu: 2, MasuCnt: 10 });
+  const { body } = await send({ func: 'resume', para: larger }, started.cookie);
+  assert.deepEqual(discs(body), ['4,4=1', '4,5=2', '5,4=2', '5,5=1']);
+});
+
+test('undo takes the last move back', async () => {
+  await startServer();
+  const { cookie } = await send({ func: 'setSetting', para: TWO_PLAYERS });
+  const moves = async (fields) => {
+    const { body } = await send(fields, cookie);
+    assert.equal(body.Auth, '[SUCCESS]');
+    const { Param1, Param2 } = body.Callbacks.Funcs.findLast((call) => call.Function === 'Moves');
+    return [Param1, Param2, discs(body).length];
+  };
+  assert.deepEqual(await moves({ func: 'reversiPlay', y: 2, x: 4 }), ['1e3', '1', 2]);
+  assert.deepEqual((await moves({ func: 'reversiPlay', y: 2, x: 3 })).slice(0, 2), ['1e3 2d3', '1']);
+  assert.deepEqual(await moves({ func: 'undo' }), ['1e3', '1', 5]);
+  assert.deepEqual(await moves({ func: 'undo' }), ['', '', 4]);
+  assert.deepEqual(await moves({ func: 'undo' }), ['', '', 4]);
+});
+
+test('a first resume starts the same game as setSetting', async () => {
+  await startServer();
+  for (const para of ['{}', TWO_PLAYERS]) {
+    assert.deepEqual((await send({ func: 'resume', para })).body, (await send({ func: 'setSetting', para })).body);
+  }
+});
+
 test('a restarted server reports the lost game, and the page can start a new one', async () => {
   await startServer();
   const { cookie } = await send({ func: 'setSetting', para: TWO_PLAYERS });
@@ -254,6 +316,141 @@ test('a restarted server reports the lost game, and the page can start a new one
   const started = await send({ func: 'setSetting', para: TWO_PLAYERS }, cookie);
   const move = await send({ func: 'reversiPlay', y: 2, x: 4 }, started.cookie);
   assert.deepEqual(discs(move.body), ['2,4=1', '3,4=1']);
+});
+
+// A browser: it keeps all cookies, and forgets the expired ones.
+class Browser {
+  jar = new Map();
+
+  async post(fields) {
+    const cookie = [...this.jar].map((pair) => pair.join('=')).join('; ');
+    const response = await post(fields, cookie ? { cookie } : {});
+    for (const line of response.headers.getSetCookie()) {
+      const [name, value] = line.split(';')[0].split('=');
+      if (/Max-Age=0|Expires=Thu, 01 Jan 1970/.test(line)) {
+        // A browser removes only the cookie with the same path.
+        assert.match(line, /; Path=\/FrontController(;|$)/);
+        this.jar.delete(name);
+      }
+      else this.jar.set(name, value);
+    }
+    return { status: response.status, body: await response.json() };
+  }
+}
+
+async function restartServer() {
+  server.kill();
+  await new Promise((resolve) => server.once('exit', resolve));
+  await startServer();
+}
+
+test('a game goes on after a restart before any move', async () => {
+  const changes = { ...JSON.parse(TWO_PLAYERS), MasuCnt: 6, Assist: 1, GameSpd: 2, EndAnim: 1, EndDrawInterVal: 166 };
+  await startServer();
+  const page = new Browser();
+  const steady = new Browser();
+  const start = { func: 'setSetting', para: JSON.stringify(changes) };
+  await page.post(start);
+  await steady.post(start);
+  // First the whole game without a break, then the same moves with one before each.
+  const played = [];
+  for (let ended = false; !ended;) {
+    const before = played.length;
+    for (let square = 0; square < 36 && !ended; square++) {
+      const move = { func: 'reversiPlay', y: Math.floor(square / 6), x: square % 6 };
+      const reply = await steady.post(move);
+      if (reply.body.Callbacks.Funcs.some((call) => call.Param1 === 'エラー')) continue;
+      played.push([move, reply]);
+      ended = reply.body.Callbacks.Funcs.some((call) => call.Param1 === 'ゲーム終了');
+    }
+    assert.ok(played.length > before);
+  }
+  for (const [n, [move, reply]] of played.entries()) {
+    // The server does not find the session of this page any more, for one reason or the other.
+    if (n % 8 === 3) await restartServer();
+    else page.jar.delete('connect.sid');
+    assert.deepEqual(await page.post(move), reply, `move ${n}`);
+  }
+  // There is nothing to bring back after the end.
+  assert.equal(page.jar.has('reversi-game'), false);
+  page.jar.delete('connect.sid');
+  assert.equal((await page.post({ func: 'redraw' })).status, 409);
+});
+
+test('a reload after a restart resumes the game, with new hints too', async () => {
+  await startServer();
+  const page = new Browser();
+  await page.post({ func: 'setSetting', para: TWO_PLAYERS });
+  await page.post({ func: 'reversiPlay', y: 2, x: 4 });
+  const board = await page.post({ func: 'redraw' });
+  await restartServer();
+  assert.deepEqual(await page.post({ func: 'resume', para: TWO_PLAYERS }), board);
+
+  const hints = JSON.stringify({ ...JSON.parse(TWO_PLAYERS), Assist: 1 });
+  await restartServer();
+  const marked = await page.post({ func: 'resume', para: hints });
+  assert.notDeepEqual(marked, board);
+  await restartServer();
+  assert.deepEqual(await page.post({ func: 'redraw' }), marked);
+
+  await restartServer();
+  const larger = JSON.stringify({ ...JSON.parse(TWO_PLAYERS), MasuCnt: 10 });
+  assert.equal(discs((await page.post({ func: 'resume', para: larger })).body).length, 4);
+});
+
+test('an undo after a restart', async () => {
+  await startServer();
+  const page = new Browser();
+  await page.post({ func: 'setSetting', para: TWO_PLAYERS });
+  await page.post({ func: 'reversiPlay', y: 2, x: 4 });
+  const before = await page.post({ func: 'redraw' });
+  await page.post({ func: 'reversiPlay', y: 2, x: 5 });
+  await restartServer();
+  assert.deepEqual(await page.post({ func: 'undo' }), before);
+  assert.match(page.jar.get('reversi-game'), /\.8\.1\.24$/);
+  await restartServer();
+  assert.equal((await page.post({ func: 'reset' })).status, 200);
+  assert.match(page.jar.get('reversi-game'), /\.8\.0\.$/);
+});
+
+test('the game of the session wins over the cookie', async () => {
+  await startServer();
+  const page = new Browser();
+  await page.post({ func: 'setSetting', para: TWO_PLAYERS });
+  const older = page.jar.get('reversi-game');
+  await page.post({ func: 'reversiPlay', y: 2, x: 4 });
+  const want = await page.post({ func: 'redraw' });
+  page.jar.set('reversi-game', older);
+  assert.deepEqual(await page.post({ func: 'redraw' }), want);
+});
+
+test('a finished game of the session is not replaced by an old cookie', async () => {
+  await startServer();
+  const page = new Browser();
+  await page.post({ func: 'setSetting', para: JSON.stringify({ ...JSON.parse(TWO_PLAYERS), MasuCnt: 6 }) });
+  let older;
+  for (let end = false; !end;) {
+    for (let square = 0; square < 36 && !end; square++) {
+      older = page.jar.get('reversi-game');
+      const { body } = await page.post({ func: 'reversiPlay', y: Math.floor(square / 6), x: square % 6 });
+      end = body.Callbacks.Funcs.some((call) => call.Param1 === 'ゲーム終了');
+    }
+  }
+  page.jar.set('reversi-game', older);
+  const { body } = await page.post({ func: 'redraw' });
+  assert.ok(body.Callbacks.Funcs.some((call) => call.Function === 'GameResult'));
+});
+
+test('an edited cookie counts as a lost game', async () => {
+  await startServer();
+  const played = '2.1.2.1.1.1.1.6.0.1312';
+  const status = async (value, func = 'redraw') => (await post({ func }, { cookie: `connect.sid=old; reversi-game=${value}` })).status;
+  assert.equal(await status(played), 200);
+  for (const value of ['', '%%%', '%', '%E3%81', '""', `"${played}`, `${played}00`, `${played}zz`, `3${played.slice(1)}`, played.replace('.6.', '.1000.'), `${played}${'0'.repeat(8000)}`]) {
+    for (const func of ['redraw', 'undo', 'reset', 'reversiPlay']) assert.equal(await status(value, func), 409, `${func} ${value.slice(0, 40)}`);
+  }
+  // The first of two cookies with this name has the longer path, so it is the one of this server.
+  assert.equal((await post({ func: 'redraw' }, { cookie: `reversi-game=${played}; reversi-game=x` })).status, 200);
 });
 
 test('answers a command without a body that it can read', async () => {

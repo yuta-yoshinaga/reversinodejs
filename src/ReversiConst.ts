@@ -24,6 +24,8 @@ const ReversiConst = {
   DEF_TYPE_NOR: 1,
   /** CPU 強い */
   DEF_TYPE_HARD: 2,
+  /** CPU やや強い */
+  DEF_TYPE_FAIR: 3,
 
   /** コマ色 黒 */
   DEF_COLOR_BLACK: 0,
@@ -55,6 +57,13 @@ const ReversiConst = {
   DEF_GAME_SPD_MID_VAL2: 500,
   /** ゲームスピード 遅い */
   DEF_GAME_SPD_SLOW_VAL2: 1000,
+
+  /** ゲームスピード 早い 終了時のアニメーションの最長時間(msec) */
+  DEF_GAME_SPD_FAST_END: 1000,
+  /** ゲームスピード 普通 終了時のアニメーションの最長時間(msec) */
+  DEF_GAME_SPD_MID_END: 3000,
+  /** ゲームスピード 遅い 終了時のアニメーションの最長時間(msec) */
+  DEF_GAME_SPD_SLOW_END: 6000,
 
   /** 終了アニメーション OFF */
   DEF_END_ANIM_OFF: 0,

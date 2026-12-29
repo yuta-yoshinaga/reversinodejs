@@ -31,7 +31,7 @@ snapshot() { (cd "$repo/public" && find . -type f -print0 | sort -z | xargs -0 -
 check 'invalid tag fails' 1 invoke sync v1.2
 check 'sync succeeds' 0 invoke sync v1.2.3
 check 'check succeeds after sync' 0 invoke check
-grep -q "Reversi.start('#reversi', { storage: 'nodejs', features: \['GameResult'\] });" "$repo/public/index.html" && { echo 'ok - startup transformed'; PASS=$((PASS+1)); } || { echo 'FAIL - startup transform missing'; FAIL=$((FAIL+1)); }
+grep -q "Reversi.start('#reversi', { storage: 'nodejs', features: \['resume', 'redraw', 'undo', 'changeSettings', 'Moves', 'GameResult', 'Type3'\] });" "$repo/public/index.html" && { echo 'ok - startup transformed'; PASS=$((PASS+1)); } || { echo 'FAIL - startup transform missing'; FAIL=$((FAIL+1)); }
 if grep -q 'check-setting' "$repo/public/index.html"; then echo 'FAIL - removed script is still inserted'; FAIL=$((FAIL+1)); else echo 'ok - no local script inserted'; PASS=$((PASS+1)); fi
 grep -Fq 'https://reversinodejs.onrender.com/images/preview.png' "$repo/public/index.html" && { echo 'ok - image host transformed'; PASS=$((PASS+1)); } || { echo 'FAIL - image host missing'; FAIL=$((FAIL+1)); }
 printf 'local file\n' > "$repo/public/local.js"
@@ -153,7 +153,7 @@ edit = sys.argv[2]
 if edit == 'html':
     text = text.replace('<html>', '<body>', 1)
 elif edit == 'features':
-    text = text.replace(", features: ['GameResult']", '', 1)
+    text = text.replace(", features: ['resume', 'redraw', 'undo', 'changeSettings', 'Moves', 'GameResult', 'Type3']", '', 1)
 elif edit == 'newline':
     text += '\n'
 elif edit == 'script':

@@ -91,6 +91,22 @@ class ReversiPlayDelegate {
   }
 
   /**
+   * 最後に打ったマスを知らせる指示を渡す先で作る
+   * @param y - マスの Y 座標。ない場合は -1
+   * @param x - マスの X 座標。ない場合は -1
+   * @returns LastMove を呼び出すページへの指示
+   */
+  public lastMove(y: number, x: number): FuncsJson { return this.impl.lastMove(y, x); }
+
+  /**
+   * 棋譜と待ったの可否を知らせる指示を渡す先で作る
+   * @param text - 棋譜
+   * @param canUndo - 待ったができるか
+   * @returns Moves を呼び出すページへの指示
+   */
+  public moves(text: string, canUndo: boolean): FuncsJson { return this.impl.moves(text, canUndo); }
+
+  /**
    * 次の指示まで待たせる指示を渡す先で作る
    *
    * @param time - 待ち時間（ミリ秒）

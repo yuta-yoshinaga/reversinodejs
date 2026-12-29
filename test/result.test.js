@@ -36,7 +36,7 @@ const DRAW = [_, W, W, W, W, B]; // 18 to 18
 const WHITE = [_, W, B, W, W, W]; // 15 to 21
 
 test('a game against the CPU names the winner, the player and the level', () => {
-  for (const mType of [0, 1, 2]) {
+  for (const mType of [0, 1, 2, 3]) {
     assert.deepEqual(results(endOfGame({ mMode: 0, mPlayer: 1, mType }, DRAW)), [['0', '1', String(mType), '', '']]);
     assert.deepEqual(results(endOfGame({ mMode: 0, mPlayer: 1, mType }, WHITE)), [['2', '1', String(mType), '', '']]);
   }

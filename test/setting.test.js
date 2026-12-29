@@ -18,7 +18,7 @@ test('takes every value that the page sends', () => {
 
 const ALLOWED = {
   Mode: [0, 1],
-  Type: [0, 1, 2],
+  Type: [0, 1, 2, 3],
   Player: [1, 2],
   Assist: [0, 1],
   GameSpd: [0, 1, 2],
