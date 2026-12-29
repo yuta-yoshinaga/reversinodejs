@@ -152,3 +152,67 @@ test('the last square and the largest size are still inside', () => {
   assert.notEqual(board.getHistory(255), null);
   assert.deepEqual(legalMoves(board, BLACK, 16), ['6,8', '7,9', '8,6', '9,7']);
 });
+
+function emptyBoard(size) {
+  const board = boardOf(size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) board.setMasuStsForcibly(0, y, x);
+  }
+  return board;
+}
+
+test('the corner check sees the last square in every direction', () => {
+  for (const size of [6, 8]) {
+    const last = size - 1;
+    for (const [cornerY, cornerX] of [[0, 0], [0, last], [last, 0], [last, last]]) {
+      const down = cornerY === 0 ? 1 : -1;
+      const right = cornerX === 0 ? 1 : -1;
+      for (const [stepY, stepX] of [[0, right], [down, 0], [down, right]]) {
+        const at = (n) => [cornerY + n * stepY, cornerX + n * stepX];
+        for (const [beforeEnd, end, safe] of [[0, BLACK, 1], [BLACK, WHITE, 0]]) {
+          const board = emptyBoard(size);
+          board.setMasuStsForcibly(end, ...at(last));
+          board.setMasuStsForcibly(beforeEnd, ...at(last - 1));
+          assert.equal(board.checkEdge(BLACK, ...at(1)), safe, `size ${size}, square ${at(1)}, end ${end}`);
+        }
+      }
+    }
+  }
+});
+
+test('the corner check gives mirrored boards the same answer', () => {
+  let state = 1;
+  const random = (n) => {
+    state = (state * 48271) % 2147483647;
+    return state % n;
+  };
+  const size = 8;
+  const mirrors = [
+    (y, x) => [y, x],
+    (y, x) => [size - 1 - y, x],
+    (y, x) => [y, size - 1 - x],
+    (y, x) => [size - 1 - y, size - 1 - x],
+  ];
+  const different = [];
+  let safe = 0;
+  for (let n = 0; n < 200; n++) {
+    const boards = mirrors.map(() => emptyBoard(size));
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const color = random(3);
+        mirrors.forEach((mirror, i) => {
+          boards[i].setMasuStsForcibly(color, ...mirror(y, x));
+        });
+      }
+    }
+    for (const [y, x] of [[0, 1], [1, 0], [1, 1]]) {
+      for (const color of [BLACK, WHITE]) {
+        const answers = mirrors.map((mirror, i) => boards[i].checkEdge(color, ...mirror(y, x)));
+        safe += answers[0];
+        if (new Set(answers).size !== 1) different.push(`board ${n}, color ${color}, ${y},${x}: ${answers}`);
+      }
+    }
+  }
+  assert.deepEqual(different, []);
+  assert.ok(safe > 100 && safe < 1100, `both answers must occur: ${safe} of 1200`);
+});
