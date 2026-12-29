@@ -51,35 +51,27 @@ git read-tree --empty
 printf 'const x = 1\n' > x.ts
 git add x.ts
 run pass npm_success 'git commit -m x'
-[ "$(wc -l < "$CALL_LOG")" -eq 4 ] || { echo 'FAIL all four scripts did not run'; fail=1; }
-for script in lint typecheck test dist:check; do grep -Fq "$PROJECT $script" "$CALL_LOG" || { echo "FAIL missing $script"; fail=1; }; done
+[ "$(wc -l < "$CALL_LOG")" -eq 3 ] || { echo 'FAIL not exactly three scripts ran'; fail=1; }
+for script in lint typecheck test; do grep -Fq "$PROJECT $script" "$CALL_LOG" || { echo "FAIL missing $script"; fail=1; }; done
 run pass dynamic_cd_success 'cd "$PWD" && git commit -am x'
 FAIL_NPM=lint
 export FAIL_NPM
 run block npm_failure 'git commit -m x'
 run block dynamic_cd_failure 'cd "$PWD" && git commit -am x'
 unset FAIL_NPM
-FAIL_NPM=dist:check
-export FAIL_NPM
-git read-tree --empty
-mkdir -p "$PROJECT/dist"
-printf 'const map = {}\n' > "$PROJECT/dist/x.js.map"
-git -C "$PROJECT" add dist/x.js.map
-run block dist_check_failure 'git commit -m x'
-unset FAIL_NPM
-
 # Every requested path category independently triggers the gate.
-for path in biome.json dist/x.js.map; do
+for path in biome.json tsconfig.json; do
   git read-tree --empty
   mkdir -p "$(dirname "$path")"
   printf '{}\n' > "$PROJECT/$path"
   git -C "$PROJECT" add "$path"
   : > "$CALL_LOG"
   run pass "trigger_$path" 'git commit -m x'
-  [ "$(wc -l < "$CALL_LOG")" -eq 4 ] || { echo "FAIL four scripts missing for $path"; fail=1; }
+  [ "$(wc -l < "$CALL_LOG")" -eq 3 ] || { echo "FAIL not exactly three scripts ran for $path"; fail=1; }
 done
-for path in README.md page.vue; do
+for path in README.md page.vue dist/x.js.map; do
   git read-tree --empty
+  mkdir -p "$(dirname "$path")"
   printf 'unchanged\n' > "$PROJECT/$path"
   git -C "$PROJECT" add "$path"
   : > "$CALL_LOG"

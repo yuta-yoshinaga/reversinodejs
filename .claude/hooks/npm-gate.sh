@@ -36,7 +36,7 @@ files=$(git diff --cached --name-only)
 if [ "$scope" = worktree ]; then
   files+=$'\n'"$(git diff --name-only HEAD 2>/dev/null || true)"$'\n'"$(git ls-files -o --exclude-standard)"
 fi
-if ! printf '%s\n' "$files" | awk 'NF && ($0 ~ /\.(ts|js|mjs|cjs)$/ || $0 ~ /(^|\/)dist\// || $0 ~ /(^|\/)(package\.json|package-lock\.json|tsconfig\.json|biome\.json)$/) { found=1 } END { exit !found }'; then
+if ! printf '%s\n' "$files" | awk 'NF && ($0 ~ /\.(ts|js|mjs|cjs)$/ || $0 ~ /(^|\/)(package\.json|package-lock\.json|tsconfig\.json|biome\.json)$/) { found=1 } END { exit !found }'; then
   echo '{}'
   exit 0
 fi
@@ -47,7 +47,7 @@ fi
 
 outs=$(mktemp -d)
 pids=()
-names=(lint typecheck test dist:check)
+names=(lint typecheck test)
 for name in "${names[@]}"; do
   (npm run "$name" >"$outs/$name" 2>&1; echo $? >"$outs/$name.rc") &
   pids+=("$!")

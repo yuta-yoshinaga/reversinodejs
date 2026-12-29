@@ -4,6 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "prepare": "npm run build",
+    "pretest": "npm run build",
+    "precoverage": "npm run build",
     "test": "node --test 'test/**/*.test.js'",
     "start": "node dist/index.js",
     "dev": "nodemon -L",
@@ -12,17 +15,16 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome lint --error-on-warnings",
     "coverage": "node --test --experimental-test-coverage --test-coverage-include='dist/**' --test-coverage-lines=80 --test-coverage-branches=80 'test/**/*.test.js'",
-    "dist:check": "bash scripts/check-dist.sh",
     "docs": "bash scripts/api-docs.sh"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://yuta-yoshinaga@bitbucket.org/yuta-yoshinaga/reversinodejs.git"
+    "url": "git+https://github.com/yuta-yoshinaga/reversinodejs.git"
   },
   "keywords": [],
   "author": "",
   "license": "MIT",
-  "homepage": "https://bitbucket.org/yuta-yoshinaga/reversinodejs#readme",
+  "homepage": "https://github.com/yuta-yoshinaga/reversinodejs#readme",
   "dependencies": {
     "express": "^5.3.0",
     "express-session": "^1.19.0",
