@@ -1,15 +1,13 @@
 {
     "compilerOptions": {
         "outDir": "./dist",
+        "rootDir": "./src",
         "sourceMap": true,
-        "module": "es6",
-        "target": "es5",
-        "moduleResolution": "node",
+        "target": "es2024",
+        "module": "nodenext",
+        "strict": false,
         "removeComments": true,
-        "typeRoots": [
-            "node_modules/@types"
-        ],
-        "allowSyntheticDefaultImports": true
+        "types": ["node"]
     },
     "include": [
         "./src/**/*"

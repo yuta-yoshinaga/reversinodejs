@@ -1,8 +1,30 @@
-module.exports = (function () {
-    function ReversiAnz() {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+module.exports = class ReversiAnz {
+    min;
+    max;
+    avg;
+    pointCnt;
+    edgeCnt;
+    edgeSideOneCnt;
+    edgeSideTwoCnt;
+    edgeSideThreeCnt;
+    edgeSideOtherCnt;
+    ownMin;
+    ownMax;
+    ownAvg;
+    ownPointCnt;
+    ownEdgeCnt;
+    ownEdgeSideOneCnt;
+    ownEdgeSideTwoCnt;
+    ownEdgeSideThreeCnt;
+    ownEdgeSideOtherCnt;
+    badPoint;
+    goodPoint;
+    constructor() {
         this.reset();
     }
-    ReversiAnz.prototype.reset = function () {
+    reset() {
         this.min = 0;
         this.max = 0;
         this.avg = 0.0;
@@ -23,8 +45,8 @@ module.exports = (function () {
         this.ownEdgeSideOtherCnt = 0;
         this.badPoint = 0;
         this.goodPoint = 0;
-    };
-    ReversiAnz.prototype.setSession = function (session) {
+    }
+    setSession(session) {
         this.min = session.min;
         this.max = session.max;
         this.avg = session.avg;
@@ -45,7 +67,6 @@ module.exports = (function () {
         this.ownEdgeSideOtherCnt = session.ownEdgeSideOtherCnt;
         this.badPoint = session.badPoint;
         this.goodPoint = session.goodPoint;
-    };
-    return ReversiAnz;
-}());
+    }
+};
 //# sourceMappingURL=ReversiAnz.js.map
