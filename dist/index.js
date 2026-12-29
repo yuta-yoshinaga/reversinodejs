@@ -1,7 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 const express = require("express");
-const cookieParser = require('cookie-parser');
 const session = require("express-session");
 const nodeCrypto = require("crypto");
 const app = express();
@@ -50,7 +49,6 @@ app.use(express.static("public"));
 app.post("/FrontController", refuseCrossOrigin);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(cookieParser());
 app.use(session(sess));
 app.post("/FrontController", (req, res) => {
     const body = req.body || {};
