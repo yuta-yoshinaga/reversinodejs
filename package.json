@@ -23,14 +23,12 @@
   "license": "MIT",
   "homepage": "https://bitbucket.org/yuta-yoshinaga/reversinodejs#readme",
   "dependencies": {
-    "cookie-parser": "^1.4.7",
     "express": "^5.3.0",
     "express-session": "^1.19.0",
     "extend": "^3.0.2"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
-    "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/express-session": "^1.19.0",
     "@types/node": "^26.6.12",
