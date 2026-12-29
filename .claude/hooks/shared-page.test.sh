@@ -32,14 +32,14 @@ check 'invalid tag fails' 1 invoke sync v1.2
 check 'sync succeeds' 0 invoke sync v1.2.3
 check 'check succeeds after sync' 0 invoke check
 grep -q "Reversi.start('#reversi', { storage: 'nodejs', features: \['GameResult'\] });" "$repo/public/index.html" && { echo 'ok - startup transformed'; PASS=$((PASS+1)); } || { echo 'FAIL - startup transform missing'; FAIL=$((FAIL+1)); }
-grep -Fq '<script src="./check-setting.js"></script>' "$repo/public/index.html" && { echo 'ok - local script inserted'; PASS=$((PASS+1)); } || { echo 'FAIL - local script missing'; FAIL=$((FAIL+1)); }
+if grep -q 'check-setting' "$repo/public/index.html"; then echo 'FAIL - removed script is still inserted'; FAIL=$((FAIL+1)); else echo 'ok - no local script inserted'; PASS=$((PASS+1)); fi
 grep -Fq 'https://reversinodejs.onrender.com/images/preview.png' "$repo/public/index.html" && { echo 'ok - image host transformed'; PASS=$((PASS+1)); } || { echo 'FAIL - image host missing'; FAIL=$((FAIL+1)); }
-printf 'local setting guard\n' > "$repo/public/check-setting.js"
-check 'sync preserves local check-setting.js' 0 invoke sync v1.2.4
-grep -q 'local setting guard' "$repo/public/check-setting.js" && { echo 'ok - local check-setting.js preserved'; PASS=$((PASS+1)); } || { echo 'FAIL - local check-setting.js lost'; FAIL=$((FAIL+1)); }
-check 'check ignores local check-setting.js' 0 invoke check
+printf 'local file\n' > "$repo/public/local.js"
+check 'sync preserves a local file' 0 invoke sync v1.2.4
+grep -q 'local file' "$repo/public/local.js" && { echo 'ok - a local file preserved'; PASS=$((PASS+1)); } || { echo 'FAIL - a local file lost'; FAIL=$((FAIL+1)); }
+check 'check ignores a local file' 0 invoke check
 
-for line in startup script image; do
+for line in startup image; do
   for count in 0 2; do
     python3 - "$source/public/index.html" "$line" "$count" <<'PY'
 import pathlib
@@ -55,7 +55,6 @@ lines = [
 ]
 targets = {
     "image": b'    <meta property="og:image" content="https://reversigo.onrender.com/images/preview.png">\n',
-    "script": b'    <script src="./js/func.js"></script>\n',
     "startup": b"        Reversi.start('#reversi');\n",
 }
 target = targets[kind]
@@ -157,8 +156,8 @@ elif edit == 'features':
     text = text.replace(", features: ['GameResult']", '', 1)
 elif edit == 'newline':
     text += '\n'
-elif edit == 'setting':
-    text = text.replace('    <script src="./check-setting.js"></script>\n', '', 1)
+elif edit == 'script':
+    text = text.replace('    <script src="./js/func.js"></script>\n', '    <script src="./js/func.js"></script>\n    <script src="./check-setting.js"></script>\n', 1)
 path.write_text(text)
 PYEDIT
   check "$name is detected" 1 invoke check
@@ -167,7 +166,7 @@ PYEDIT
 index_drift 'index opening tag change' html 'actual public/index.html'
 index_drift 'index features removal' features 'actual public/index.html'
 index_drift 'index trailing newline' newline 'actual public/index.html'
-index_drift 'check-setting.js removal' setting 'actual public/index.html'
+index_drift 'index extra script' script 'actual public/index.html'
 
 reset_source
 check 'source restored for unknown entries' 0 invoke sync v1.2.3

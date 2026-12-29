@@ -33,12 +33,12 @@ for t in .claude/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done
 - `ReversiPlayDelegate` forwards game events through `ReversiPlayInterface`; `ReversiPlayInterfaceImpl` creates JSON function callbacks. `CallbacksJson` contains those callbacks, `FuncsJson` represents one callback, and `ResJson` is the HTTP response shape.
 - **Commit `dist/` with source changes.** Render runs `npm install` and then `node dist/index.js`; it does not compile. After changing `src/`, run `npm run build` and include the resulting `dist/` files in the same commit. `npm run dist:check` verifies that `dist/` matches. Tests also read `dist/`, so build before running tests.
 - `src/index.ts` configures express-session with the default in-memory store; `SESSION_SECRET` sets the session secret, and an unset or empty value generates a new secret at each startup. It rejects cross-origin POST requests and uses secure, HTTP-only, SameSite=Lax session cookies behind the HTTPS proxy. `reversiPlay` and `reset` return 409 when the session has no game.
-- `public/` is copied from [reversigo](https://github.com/yuta-yoshinaga/reversigo); fix shared page changes there. `scripts/shared-page.version` records the version, and update it with `scripts/shared-page.sh sync <tag>`. The only repository-specific public file is `public/check-setting.js`. Use only `features: ['GameResult']` because this server does not know other commands. Do not specify a dialect; this server speaks the current format.
+- `public/` is copied from [reversigo](https://github.com/yuta-yoshinaga/reversigo); fix shared page changes there. `scripts/shared-page.version` records the version, and update it with `scripts/shared-page.sh sync <tag>`. `public/` has no files of its own; only `index.html` differs, by the lines that the script replaces. Use only `features: ['GameResult']` because this server does not know other commands. Do not specify a dialect; this server speaks the current format.
 
 ## Testing
 
 `test/Reversi.test.js` covers board rules. `test/golden.test.js` plays ten games to completion and compares every response with `test/golden.json`, with `Math.random` fixed. `test/server.test.js` starts the real server. `test/result.test.js` checks the game result event and its record parameters. A golden test failure means behavior changed. Regenerate the fixture only for an intended behavior change with `UPDATE_GOLDEN=1 npm test`, and explain why in the commit.
-`test/page.test.js` checks the shared page startup and validates saved themes, resetting invalid settings before the board starts.
+`test/page.test.js` checks that the files of the page exist and that it starts with the options of this server.
 
 Lint runs Biome lint only; it does not format code. Rules disabled in `biome.json` are rules the current `src/` violates; do not disable additional rules. typescript-eslint requires TypeScript 4.8.4 or later, so it is not used here.
 
