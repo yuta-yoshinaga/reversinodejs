@@ -1,29 +1,31 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
 var ReversiPlayDelegateWrap;
 (function (ReversiPlayDelegateWrap) {
-    var FuncsJson = require("./FuncsJson");
-    module.exports = (function () {
-        function ReversiPlayDelegate(impl) {
+    const FuncsJson = require("./FuncsJson");
+    module.exports = class ReversiPlayDelegate {
+        impl;
+        constructor(impl) {
             this.impl = impl;
         }
-        ReversiPlayDelegate.prototype.viewMsgDlg = function (title, msg) {
+        viewMsgDlg(title, msg) {
             return this.impl.viewMsgDlg(title, msg);
-        };
-        ReversiPlayDelegate.prototype.drawSingle = function (y, x, sts, bk, text) {
+        }
+        drawSingle(y, x, sts, bk, text) {
             return this.impl.drawSingle(y, x, sts, bk, text);
-        };
-        ReversiPlayDelegate.prototype.curColMsg = function (text) {
+        }
+        curColMsg(text) {
             return this.impl.curColMsg(text);
-        };
-        ReversiPlayDelegate.prototype.curStsMsg = function (text) {
+        }
+        curStsMsg(text) {
             return this.impl.curStsMsg(text);
-        };
-        ReversiPlayDelegate.prototype.gameResult = function (winner, player, level) {
+        }
+        gameResult(winner, player, level) {
             return this.impl.gameResult(winner, player, level);
-        };
-        ReversiPlayDelegate.prototype.wait = function (time) {
+        }
+        wait(time) {
             return this.impl.wait(time);
-        };
-        return ReversiPlayDelegate;
-    }());
+        }
+    };
 })(ReversiPlayDelegateWrap || (ReversiPlayDelegateWrap = {}));
 //# sourceMappingURL=ReversiPlayDelegate.js.map

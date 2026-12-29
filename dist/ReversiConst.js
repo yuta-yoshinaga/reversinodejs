@@ -1,3 +1,5 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
 module.exports = {
     REVERSI_STS_NONE: 0,
     REVERSI_STS_BLACK: 1,

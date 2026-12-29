@@ -1,12 +1,34 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
 var ReversiWrap;
 (function (ReversiWrap) {
-    var extend = require("extend");
-    var ReversiAnz = require("./ReversiAnz");
-    var ReversiPoint = require("./ReversiPoint");
-    var ReversiHistory = require("./ReversiHistory");
-    var ReversiConst = require("./ReversiConst");
-    module.exports = (function () {
-        function Reversi(masuCnt, masuMax) {
+    const extend = require("extend");
+    const ReversiAnz = require("./ReversiAnz");
+    const ReversiPoint = require("./ReversiPoint");
+    const ReversiHistory = require("./ReversiHistory");
+    const ReversiConst = require("./ReversiConst");
+    module.exports = class Reversi {
+        mMasuSts;
+        mMasuStsOld;
+        mMasuStsEnaB;
+        mMasuStsCntB;
+        mMasuStsPassB;
+        mMasuStsAnzB;
+        mMasuPointB;
+        mMasuPointCntB;
+        mMasuBetCntB;
+        mMasuStsEnaW;
+        mMasuStsCntW;
+        mMasuStsPassW;
+        mMasuStsAnzW;
+        mMasuPointW;
+        mMasuPointCntW;
+        mMasuBetCntW;
+        mMasuCnt;
+        mMasuCntMax;
+        mMasuHistCur;
+        mMasuHist;
+        constructor(masuCnt, masuMax) {
             this.mMasuCnt = masuCnt;
             this.mMasuCntMax = masuMax;
             this.mMasuSts = new Array();
@@ -58,7 +80,7 @@ var ReversiWrap;
             this.mMasuStsOld = extend(true, [], this.mMasuSts);
             this.reset();
         }
-        Reversi.prototype.reset = function () {
+        reset() {
             for (var i = 0; i < this.mMasuCnt; i++) {
                 for (var j = 0; j < this.mMasuCnt; j++) {
                     this.mMasuSts[i][j] = ReversiConst.REVERSI_STS_NONE;
@@ -68,8 +90,8 @@ var ReversiWrap;
                     this.mMasuStsAnzW[i][j].reset();
                 }
             }
-            var idx1 = (this.mMasuCnt >> 1) - 1;
-            var idx2 = this.mMasuCnt >> 1;
+            let idx1 = (this.mMasuCnt >> 1) - 1;
+            let idx2 = this.mMasuCnt >> 1;
             this.mMasuSts[idx1][idx1] = ReversiConst.REVERSI_STS_BLACK;
             this.mMasuSts[idx1][idx2] = ReversiConst.REVERSI_STS_WHITE;
             this.mMasuSts[idx2][idx1] = ReversiConst.REVERSI_STS_WHITE;
@@ -78,8 +100,8 @@ var ReversiWrap;
             this.makeMasuSts(ReversiConst.REVERSI_STS_WHITE);
             this.mMasuHistCur = 0;
             this.mMasuStsOld = extend(true, [], this.mMasuSts);
-        };
-        Reversi.prototype.makeMasuSts = function (color) {
+        }
+        makeMasuSts(color) {
             var flg;
             var okflg = 0;
             var cnt1;
@@ -306,8 +328,8 @@ var ReversiWrap;
                 }
             }
             return ret;
-        };
-        Reversi.prototype.revMasuSts = function (color, y, x) {
+        }
+        revMasuSts(color, y, x) {
             var cnt1;
             var cnt2;
             var rcnt1;
@@ -461,17 +483,17 @@ var ReversiWrap;
                     this.mMasuSts[rcnt1][rcnt2] = color;
                 }
             }
-        };
-        Reversi.prototype.checkPara = function (para, min, max) {
+        }
+        checkPara(para, min, max) {
             var ret = -1;
             if (min <= para && para <= max)
                 ret = 0;
             return ret;
-        };
-        Reversi.prototype.isIndex = function (num, count) {
+        }
+        isIndex(num, count) {
             return num >= 0 && num < count && Math.floor(num) === num;
-        };
-        Reversi.prototype.AnalysisReversiBlack = function () {
+        }
+        AnalysisReversiBlack() {
             var tmpX;
             var tmpY;
             var sum;
@@ -609,8 +631,8 @@ var ReversiWrap;
                 this.makeMasuSts(ReversiConst.REVERSI_STS_BLACK);
                 this.makeMasuSts(ReversiConst.REVERSI_STS_WHITE);
             }
-        };
-        Reversi.prototype.AnalysisReversiWhite = function () {
+        }
+        AnalysisReversiWhite() {
             var tmpX;
             var tmpY;
             var sum;
@@ -748,8 +770,8 @@ var ReversiWrap;
                 this.makeMasuSts(ReversiConst.REVERSI_STS_BLACK);
                 this.makeMasuSts(ReversiConst.REVERSI_STS_WHITE);
             }
-        };
-        Reversi.prototype.AnalysisReversi = function (bPassEna, wPassEna) {
+        }
+        AnalysisReversi(bPassEna, wPassEna) {
             var tmpX;
             var tmpY;
             var sum;
@@ -782,22 +804,22 @@ var ReversiWrap;
                     }
                 }
             }
-        };
-        Reversi.prototype.getMasuSts = function (y, x) {
+        }
+        getMasuSts(y, x) {
             var ret = -1;
             if (this.isIndex(y, this.mMasuCnt) &&
                 this.isIndex(x, this.mMasuCnt))
                 ret = this.mMasuSts[y][x];
             return ret;
-        };
-        Reversi.prototype.getMasuStsOld = function (y, x) {
+        }
+        getMasuStsOld(y, x) {
             var ret = -1;
             if (this.isIndex(y, this.mMasuCnt) &&
                 this.isIndex(x, this.mMasuCnt))
                 ret = this.mMasuStsOld[y][x];
             return ret;
-        };
-        Reversi.prototype.getMasuStsEna = function (color, y, x) {
+        }
+        getMasuStsEna(color, y, x) {
             var ret = 0;
             if (this.isIndex(y, this.mMasuCnt) &&
                 this.isIndex(x, this.mMasuCnt)) {
@@ -807,8 +829,8 @@ var ReversiWrap;
                     ret = this.mMasuStsEnaW[y][x];
             }
             return ret;
-        };
-        Reversi.prototype.getMasuStsCnt = function (color, y, x) {
+        }
+        getMasuStsCnt(color, y, x) {
             var ret = -1;
             if (this.isIndex(y, this.mMasuCnt) &&
                 this.isIndex(x, this.mMasuCnt)) {
@@ -818,8 +840,8 @@ var ReversiWrap;
                     ret = this.mMasuStsCntW[y][x];
             }
             return ret;
-        };
-        Reversi.prototype.getColorEna = function (color) {
+        }
+        getColorEna(color) {
             var ret = -1;
             for (var i = 0; i < this.mMasuCnt; i++) {
                 for (var j = 0; j < this.mMasuCnt; j++) {
@@ -830,16 +852,16 @@ var ReversiWrap;
                 }
             }
             return ret;
-        };
-        Reversi.prototype.getGameEndSts = function () {
+        }
+        getGameEndSts() {
             var ret = 1;
             if (this.getColorEna(ReversiConst.REVERSI_STS_BLACK) == 0)
                 ret = 0;
             if (this.getColorEna(ReversiConst.REVERSI_STS_WHITE) == 0)
                 ret = 0;
             return ret;
-        };
-        Reversi.prototype.setMasuSts = function (color, y, x) {
+        }
+        setMasuSts(color, y, x) {
             var ret = -1;
             if (this.getMasuStsEna(color, y, x) != 0) {
                 ret = 0;
@@ -856,15 +878,15 @@ var ReversiWrap;
                 }
             }
             return ret;
-        };
-        Reversi.prototype.setMasuStsForcibly = function (color, y, x) {
+        }
+        setMasuStsForcibly(color, y, x) {
             var ret = -1;
             ret = 0;
             this.mMasuStsOld = extend(true, [], this.mMasuSts);
             this.mMasuSts[y][x] = color;
             return ret;
-        };
-        Reversi.prototype.setMasuCnt = function (cnt) {
+        }
+        setMasuCnt(cnt) {
             var ret = -1;
             var chg = 0;
             if (this.checkPara(cnt, 0, this.mMasuCntMax) == 0) {
@@ -876,8 +898,8 @@ var ReversiWrap;
                     this.reset();
             }
             return ret;
-        };
-        Reversi.prototype.getPoint = function (color, num) {
+        }
+        getPoint(color, num) {
             var ret = null;
             if (this.isIndex(num, this.mMasuCnt * this.mMasuCnt)) {
                 if (color == ReversiConst.REVERSI_STS_BLACK)
@@ -886,24 +908,24 @@ var ReversiWrap;
                     ret = this.mMasuPointW[num];
             }
             return ret;
-        };
-        Reversi.prototype.getPointCnt = function (color) {
+        }
+        getPointCnt(color) {
             var ret = 0;
             if (color == ReversiConst.REVERSI_STS_BLACK)
                 ret = this.mMasuPointCntB;
             else
                 ret = this.mMasuPointCntW;
             return ret;
-        };
-        Reversi.prototype.getBetCnt = function (color) {
+        }
+        getBetCnt(color) {
             var ret = 0;
             if (color == ReversiConst.REVERSI_STS_BLACK)
                 ret = this.mMasuBetCntB;
             else
                 ret = this.mMasuBetCntW;
             return ret;
-        };
-        Reversi.prototype.getPassEna = function (color, y, x) {
+        }
+        getPassEna(color, y, x) {
             var ret = 0;
             if (this.isIndex(y, this.mMasuCnt) &&
                 this.isIndex(x, this.mMasuCnt)) {
@@ -913,20 +935,20 @@ var ReversiWrap;
                     ret = this.mMasuStsPassW[y][x];
             }
             return ret;
-        };
-        Reversi.prototype.getHistory = function (num) {
+        }
+        getHistory(num) {
             var ret = null;
             if (this.isIndex(num, this.mMasuCnt * this.mMasuCnt)) {
                 ret = this.mMasuHist[num];
             }
             return ret;
-        };
-        Reversi.prototype.getHistoryCnt = function () {
+        }
+        getHistoryCnt() {
             var ret = 0;
             ret = this.mMasuHistCur;
             return ret;
-        };
-        Reversi.prototype.getPointAnz = function (color, y, x) {
+        }
+        getPointAnz(color, y, x) {
             var ret = null;
             if (this.isIndex(y, this.mMasuCnt) &&
                 this.isIndex(x, this.mMasuCnt)) {
@@ -936,8 +958,8 @@ var ReversiWrap;
                     ret = this.mMasuStsAnzW[y][x];
             }
             return ret;
-        };
-        Reversi.prototype.checkEdge = function (color, y, x) {
+        }
+        checkEdge(color, y, x) {
             var style = 0;
             var flg1 = 0;
             var flg2 = 0;
@@ -1124,8 +1146,8 @@ var ReversiWrap;
                     style = 1;
             }
             return style;
-        };
-        Reversi.prototype.getEdgeSideZero = function (y, x) {
+        }
+        getEdgeSideZero(y, x) {
             var ret = -1;
             if ((y == 0 && x == 0) ||
                 (y == 0 && x == this.mMasuCnt - 1) ||
@@ -1134,8 +1156,8 @@ var ReversiWrap;
                 ret = 0;
             }
             return ret;
-        };
-        Reversi.prototype.getEdgeSideOne = function (y, x) {
+        }
+        getEdgeSideOne(y, x) {
             var ret = -1;
             if ((y == 0 && x == 1) ||
                 (y == 0 && x == this.mMasuCnt - 2) ||
@@ -1152,8 +1174,8 @@ var ReversiWrap;
                 ret = 0;
             }
             return ret;
-        };
-        Reversi.prototype.getEdgeSideTwo = function (y, x) {
+        }
+        getEdgeSideTwo(y, x) {
             var ret = -1;
             if ((y == 0 && x == 2) ||
                 (y == 0 && x == this.mMasuCnt - 3) ||
@@ -1170,8 +1192,8 @@ var ReversiWrap;
                 ret = 0;
             }
             return ret;
-        };
-        Reversi.prototype.getEdgeSideThree = function (y, x) {
+        }
+        getEdgeSideThree(y, x) {
             var ret = -1;
             if ((y == 0 && 3 <= x && x <= this.mMasuCnt - 4) ||
                 (3 <= y && y <= this.mMasuCnt - 4 && x == 0) ||
@@ -1180,8 +1202,8 @@ var ReversiWrap;
                 ret = 0;
             }
             return ret;
-        };
-        Reversi.prototype.setSession = function (session) {
+        }
+        setSession(session) {
             this.mMasuSts = session.mMasuSts;
             this.mMasuStsOld = session.mMasuStsOld;
             this.mMasuStsEnaB = session.mMasuStsEnaB;
@@ -1206,8 +1228,7 @@ var ReversiWrap;
             this.mMasuCntMax = session.mMasuCntMax;
             this.mMasuHistCur = session.mMasuHistCur;
             this.mMasuHist = session.mMasuHist;
-        };
-        return Reversi;
-    }());
+        }
+    };
 })(ReversiWrap || (ReversiWrap = {}));
 //# sourceMappingURL=Reversi.js.map

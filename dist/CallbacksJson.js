@@ -1,11 +1,13 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
 var CallbacksJsonWrap;
 (function (CallbacksJsonWrap) {
-    var FuncsJson = require("./FuncsJson");
-    module.exports = (function () {
-        function CallbacksJson() {
+    const FuncsJson = require("./FuncsJson");
+    module.exports = class CallbacksJson {
+        Funcs;
+        constructor() {
             this.Funcs = new Array();
         }
-        return CallbacksJson;
-    }());
+    };
 })(CallbacksJsonWrap || (CallbacksJsonWrap = {}));
 //# sourceMappingURL=CallbacksJson.js.map

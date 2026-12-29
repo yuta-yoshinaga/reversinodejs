@@ -28,7 +28,7 @@ for t in .claude/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done
 
 ## Architecture
 
-- The source uses TypeScript 3.9 `namespace` blocks with `require` and `module.exports`.
+- The source uses TypeScript `namespace` blocks with `require` and `module.exports`.
 - `Reversi` implements board state and rules. `ReversiPlay` coordinates turns, settings, CPU play, and callbacks. `ReversiAnz` holds move-analysis values. `ReversiConst` defines game constants. `ReversiHistory` records one move (color and point); `ReversiPoint` stores a coordinate. `ReversiSetting` holds game settings.
 - `ReversiPlayDelegate` forwards game events through `ReversiPlayInterface`; `ReversiPlayInterfaceImpl` creates JSON function callbacks. `CallbacksJson` contains those callbacks, `FuncsJson` represents one callback, and `ResJson` is the HTTP response shape.
 - **Commit `dist/` with source changes.** Render runs `npm install` and then `node dist/index.js`; it does not compile. After changing `src/`, run `npm run build` and include the resulting `dist/` files in the same commit. `npm run dist:check` verifies that `dist/` matches. Tests also read `dist/`, so build before running tests.
@@ -40,7 +40,7 @@ for t in .claude/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done
 `test/Reversi.test.js` covers board rules. `test/golden.test.js` plays ten games to completion and compares every response with `test/golden.json`, with `Math.random` fixed. `test/server.test.js` starts the real server. `test/result.test.js` checks the game result event and its record parameters. A golden test failure means behavior changed. Regenerate the fixture only for an intended behavior change with `UPDATE_GOLDEN=1 npm test`, and explain why in the commit.
 `test/page.test.js` checks that the files of the page exist and that it starts with the options of this server.
 
-Lint runs Biome lint only; it does not format code. Rules disabled in `biome.json` are rules the current `src/` violates; do not disable additional rules. typescript-eslint requires TypeScript 4.8.4 or later, so it is not used here.
+Lint runs Biome only; it does not format code. Rules disabled in `biome.json` are rules the current `src/` violates; do not disable additional rules.
 
 ## Git workflow
 
@@ -55,7 +55,7 @@ Lint runs Biome lint only; it does not format code. Rules disabled in `biome.jso
 - Renovate (`renovate.json`) opens pull requests against `develop` every Monday between 00:00 and 09:00 Asia/Tokyo. It waits seven days after release and does not merge updates automatically.
 - Dependabot is limited to vulnerability fixes; its configuration is managed in repository settings, so do not add `dependabot.yml`.
 - Release Actions updates need a separate pull request because their workflows cannot be tested by pull request CI.
-- Renovate holds TypeScript major updates because `dist/` changes and must move with the current source; `@types/node` major updates because TypeScript 3.9 cannot read them; all `@types/express` updates because 4.17.25 pulls `@types/express-serve-static-core` syntax that TypeScript 3.9 rejects; and all nodemon updates because 3.1.12 and later rely on a `minimatch` version with a reported vulnerability. Remove each hold once the source and build can migrate together, TypeScript can read the dependency types, or the affected dependency vulnerability is resolved and verified, as applicable.
+- Renovate holds TypeScript major updates because `dist/` must be rebuilt in the same pull request, and skips nodemon 3.1.12 to 3.1.14 because they rely on a `minimatch` version with a reported vulnerability.
 
 ## Hooks and skill routing
 
@@ -67,4 +67,4 @@ Use the `land-pr` skill to prepare and land a pull request, the `mutation-proof`
 
 ## Known debt
 
-TypeScript 3.9 and `@types/node` 14 are old. `src/index.ts` and parts of `ReversiPlay` use `any` types.
+`strict` is off in `tsconfig.json`, and `src/index.ts` and parts of `ReversiPlay` use `any` types.

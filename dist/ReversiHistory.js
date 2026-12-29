@@ -1,17 +1,20 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
 var ReversiHistoryWrap;
 (function (ReversiHistoryWrap) {
-    var ReversiPoint = require("./ReversiPoint");
-    module.exports = (function () {
-        function ReversiHistory() {
+    const ReversiPoint = require("./ReversiPoint");
+    module.exports = class ReversiHistory {
+        point;
+        color;
+        constructor() {
             this.point = new ReversiPoint();
             this.reset();
         }
-        ReversiHistory.prototype.reset = function () {
+        reset() {
             this.point.x = -1;
             this.point.y = -1;
             this.color = -1;
-        };
-        return ReversiHistory;
-    }());
+        }
+    };
 })(ReversiHistoryWrap || (ReversiHistoryWrap = {}));
 //# sourceMappingURL=ReversiHistory.js.map
