@@ -19,12 +19,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://yuta-yoshinaga@bitbucket.org/yuta-yoshinaga/reversinodejs.git"
+    "url": "git+https://github.com/yuta-yoshinaga/reversinodejs.git"
   },
   "keywords": [],
   "author": "",
   "license": "MIT",
-  "homepage": "https://bitbucket.org/yuta-yoshinaga/reversinodejs#readme",
+  "homepage": "https://github.com/yuta-yoshinaga/reversinodejs#readme",
   "dependencies": {
     "express": "^5.3.0",
     "express-session": "^1.19.0",
