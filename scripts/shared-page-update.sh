@@ -73,7 +73,7 @@ $files
 ## マージ前に確認
 
 - [ ] \`docs/page-server-contract.md\` の差分にサーバーの対応が必要な変更がない
-- [ ] 新しい \`features\` が増えていない（このサーバーは \`features: ['resume', 'redraw', 'changeSettings', 'GameResult', 'Type3']\`）
+- [ ] 新しい \`features\` が増えていない（このサーバーは \`features: ['resume', 'redraw', 'undo', 'changeSettings', 'Moves', 'GameResult', 'Type3']\`）
 - [ ] PC とスマホの幅で対局を最後まで行える
 - [ ] \`index.html\` の \`<head>\` の差分を確認した
 

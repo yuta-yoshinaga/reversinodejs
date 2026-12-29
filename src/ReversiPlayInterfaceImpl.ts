@@ -105,6 +105,34 @@ class ReversiPlayInterfaceImpl
   }
 
   /**
+   * 最後に打ったマスを知らせる指示を作る
+   * @param y - マスの Y 座標。ない場合は -1
+   * @param x - マスの X 座標。ない場合は -1
+   * @returns LastMove を呼び出すページへの指示
+   */
+  public lastMove(y: number, x: number): FuncsJson {
+    const funcs = new FuncsJson();
+    funcs.Function = "LastMove";
+    funcs.Param1 = String(y);
+    funcs.Param2 = String(x);
+    return funcs;
+  }
+
+  /**
+   * 棋譜と待ったの可否を知らせる指示を作る
+   * @param text - 棋譜
+   * @param canUndo - 待ったができるか
+   * @returns Moves を呼び出すページへの指示
+   */
+  public moves(text: string, canUndo: boolean): FuncsJson {
+    const funcs = new FuncsJson();
+    funcs.Function = "Moves";
+    funcs.Param1 = text;
+    funcs.Param2 = canUndo ? "1" : "";
+    return funcs;
+  }
+
+  /**
    * 次の指示まで待たせる指示を作る
    *
    * @param time - 待ち時間（ミリ秒）

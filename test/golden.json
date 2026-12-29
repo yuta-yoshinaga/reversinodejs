@@ -9,7 +9,7 @@
       "222222",
       "222222"
     ],
-    "replies": "cfb2d2c3f0140ef866bdb627ee044a50e023315b19d389642612397bbb11f5f5"
+    "replies": "3e80d251af8ac82033a04a115419ab497bbdc1f40e3561cdde587342a4e1f1f3"
   },
   "two players, 8x8": {
     "requests": 60,
@@ -23,7 +23,7 @@
       "22222222",
       "22222222"
     ],
-    "replies": "8b3b30bbb019392beb0448733a5502f0591e9c341f1aa27f00dd5ed0fda2f3fd"
+    "replies": "2eb7f44bbec82cb79b4b43fe852b4c4369c0203e4189865d825a2aa986edb142"
   },
   "two players, 16x16": {
     "requests": 252,
@@ -45,7 +45,7 @@
       "2222222222222222",
       "2222222222222222"
     ],
-    "replies": "d80ca372af4cd700b51b7a6f8060a824bdfb05ed6b8246b772eba8183bdc79bb"
+    "replies": "907f8b163011a590ed5494fef0c2a62207d16b917bb204f4905629dafa1db419"
   },
   "two players, 10x10, no assist, no end animation": {
     "requests": 96,
@@ -61,7 +61,7 @@
       "2221212121",
       "1111111112"
     ],
-    "replies": "6581072685ea9ebd2bf7237b1e9f7948aac86c22bb7d6a264b3c796617bef43f"
+    "replies": "1175b48416fac6e36056d5767d41f3fcd512ec213165f8aafb61c0672a613d0c"
   },
   "black against the easy CPU, 8x8": {
     "requests": 31,
@@ -75,7 +75,7 @@
       "22222222",
       "22222222"
     ],
-    "replies": "4bd9351db97acbc1ce10acd012cb9095e7ec1c361f06343cee3126870205cf8c"
+    "replies": "d23677fe2fb9145d055c031cf485b76a8720fcfa3117e3891d13c832d9c54b23"
   },
   "white against the easy CPU, 8x8": {
     "requests": 30,
@@ -89,7 +89,7 @@
       "12222222",
       "22222222"
     ],
-    "replies": "0866d4bb2eb4567c7278abd91918422323fcc7efa603f8bf133b21e3d349616d"
+    "replies": "70ed99694f4ea45717fab8554d7ef0024e400c2b61e8cd52c876b971d3de27bc"
   },
   "black against the normal CPU, 8x8": {
     "requests": 30,
@@ -103,7 +103,7 @@
       "22222222",
       "22222222"
     ],
-    "replies": "e4d25d25eaefae2e3933b30e2f1f9fc0c99928dd8f00d77dc4fd57908933562a"
+    "replies": "85ca9d51d604f77c511fae54131fa947a2ef438887bc8b2fa4759fc2c078c8e9"
   },
   "white against the normal CPU, 8x8": {
     "requests": 30,
@@ -117,7 +117,7 @@
       "22222222",
       "22222222"
     ],
-    "replies": "fefba1902cfb1d2fa6231b84b18addcf0debc9f6e34c466f8fbe02291d11c57d"
+    "replies": "fc865e2819a2a139bdeb2e26d07b2e039c94c9c88b196388d5a01b42fdd16383"
   },
   "black against the hard CPU, 8x8": {
     "requests": 30,
@@ -131,7 +131,7 @@
       "22222222",
       "22222222"
     ],
-    "replies": "5ce50709657f4858ec5c1a871815bacf21bc85589822fd08021ec61788792a62"
+    "replies": "252addf93ddcda9b29bac6fd5ae019155b857bf5a3183eb0b03208abed950530"
   },
   "white against the hard CPU, 8x8": {
     "requests": 25,
@@ -145,7 +145,7 @@
       "11111111",
       "11000000"
     ],
-    "replies": "e73918148360eb054606fb983bf393ed5d25b940919a594921ce825739652a35"
+    "replies": "c84e90733785f6481bbc199dd34be2e089d668ad05c7a588dd041c520ae2deff"
   },
   "black against the fair CPU, 8x8": {
     "requests": 29,
@@ -159,7 +159,7 @@
       "22222222",
       "22222222"
     ],
-    "replies": "36947ded0522a94dcdd24aafcfd18bbe72f48b87459687c9dbb8898301f8304b"
+    "replies": "cce35e240d5723c6f3675e5373426a824017dbd399dd85242314266ab5b5afe4"
   },
   "white against the fair CPU, 8x8": {
     "requests": 27,
@@ -173,6 +173,6 @@
       "11111112",
       "22222222"
     ],
-    "replies": "592da58770768d2b31e7127f4e4f2e9eadd7c12d097622ba6799b40b30646181"
+    "replies": "cf01f8e9da79e45d573daf7c94b9f901d9da8d8decafcf3601fe391339777623"
   }
 }

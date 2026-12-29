@@ -70,7 +70,7 @@ import sys
 
 source = pathlib.Path(sys.argv[1]).read_bytes()
 replacements = [
-    (b"        Reversi.start('#reversi');", b"        Reversi.start('#reversi', { storage: 'nodejs', features: ['resume', 'redraw', 'changeSettings', 'GameResult', 'Type3'] });"),
+    (b"        Reversi.start('#reversi');", b"        Reversi.start('#reversi', { storage: 'nodejs', features: ['resume', 'redraw', 'undo', 'changeSettings', 'Moves', 'GameResult', 'Type3'] });"),
     (b'    <meta property="og:image" content="https://reversigo.onrender.com/images/preview.png">', b'    <meta property="og:image" content="https://reversinodejs.onrender.com/images/preview.png">'),
 ]
 lines = source.splitlines(keepends=True)

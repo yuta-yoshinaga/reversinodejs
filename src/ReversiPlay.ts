@@ -48,6 +48,16 @@ import ReversiSetting = require("./ReversiSetting");
 import ReversiPlayDelegate = require("./ReversiPlayDelegate");
 import CallbacksJson = require("./CallbacksJson");
 
+/** 棋譜の 1 手 */
+interface ReversiMove {
+  /** 石の色 */
+  color: number;
+  /** Y 座標 */
+  y: number;
+  /** X 座標 */
+  x: number;
+}
+
 /** 対局の進行と CPU の思考 */
 class ReversiPlay {
   /** 盤とルール */
@@ -73,6 +83,8 @@ class ReversiPlay {
   private mDelegate: ReversiPlayDelegate;
   /** たまったページへの指示 */
   private mCallbacks: CallbacksJson;
+  /** 対局中に待ったを使ったか */
+  private mUndone: boolean = false;
 
   /** 初期設定で対局を作る */
   public constructor() {
@@ -119,6 +131,7 @@ class ReversiPlay {
           this.execMessage(LC_MSG_ERASE_INFO_ALL, null);
         }
         this.sendDrawMsg(y, x); // 描画
+        this.sendLastMove();
         this.drawUpdate(ReversiConst.DEF_ASSIST_OFF); // その他コマ描画
         if (this.mReversi.getGameEndSts() == 0) {
           if (tmpCol == ReversiConst.REVERSI_STS_BLACK)
@@ -250,11 +263,14 @@ class ReversiPlay {
     } else if (whi == blk) tmpMsg2 = "引き分けです。";
     else if (whi < blk) tmpMsg2 = "プレイヤー1の勝ちです。";
     else tmpMsg2 = "プレイヤー2の勝ちです。";
-    msgStr = tmpMsg1 + tmpMsg2;
+    msgStr = tmpMsg1 + "\n" + tmpMsg2;
+    if (this.mSetting.mMode == ReversiConst.DEF_MODE_ONE && this.mUndone) {
+      msgStr += "\n待ったを使ったので、戦績には数えません。";
+    }
     this.gameResult(
       blk == whi ? ReversiConst.REVERSI_STS_NONE : blk > whi ? ReversiConst.REVERSI_STS_BLACK : ReversiConst.REVERSI_STS_WHITE,
-      this.mSetting.mMode == ReversiConst.DEF_MODE_ONE ? this.mSetting.mPlayer : 0,
-      this.mSetting.mMode == ReversiConst.DEF_MODE_ONE ? this.mSetting.mType : 0
+      this.mSetting.mMode == ReversiConst.DEF_MODE_ONE && !this.mUndone ? this.mSetting.mPlayer : 0,
+      this.mSetting.mMode == ReversiConst.DEF_MODE_ONE && !this.mUndone ? this.mSetting.mType : 0
     );
     this.viewMsgDlg("ゲーム終了", msgStr);
   }
@@ -426,6 +442,7 @@ class ReversiPlay {
           }
           if (this.mReversi.setMasuSts(color, setY, setX) == 0) {
             this.sendDrawMsg(setY, setX);
+            this.sendLastMove();
             update = 1;
           }
         }
@@ -502,6 +519,8 @@ class ReversiPlay {
       // *** メッセージ送信 *** //
       this.execMessage(LC_MSG_ERASE_INFO_ALL, null);
     }
+    this.sendLastMove();
+    this.sendMoves();
     // *** メッセージ送信 *** //
     this.execMessage(LC_MSG_CUR_COL, null);
     // *** メッセージ送信 *** //
@@ -510,6 +529,7 @@ class ReversiPlay {
 
   /** 今の設定で新しい対局を始める。人が後手の CPU 対戦では、CPU が 1 手目を打つ */
   public reset(): void {
+    this.mUndone = false;
     this.applyGameSpd();
     this.mCurColor = this.mSetting.mPlayer;
     if (this.mSetting.mMode == ReversiConst.DEF_MODE_TWO)
@@ -589,6 +609,7 @@ class ReversiPlay {
       }
       // *** メッセージ送信 *** //
       this.execMessage(LC_MSG_ERASE_ALL, null);
+      this.sendLastMove();
 
       // *** マス描画 *** //
       var bCnt2, wCnt2, bEnd, wEnd;
@@ -634,6 +655,111 @@ class ReversiPlay {
       ret = this.mSetting.mEndInterVal;
     }
     return ret;
+  }
+
+  /**
+   * 1 手進めて棋譜を返す
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
+   */
+  public play(y: number, x: number): void {
+    this.reversiPlay(y, x);
+    this.sendMoves();
+  }
+
+  /**
+   * 最後の手を戻し、盤を描き直す。CPU との対局では、人の最後の手とその後の CPU の手を戻す
+   *
+   * 終わった対局は、結果を知らせたあとなので変えない。
+   */
+  public undo(): void {
+    const moves = this.getMoves();
+    const keep = this.movesToKeep(moves);
+    if (keep >= 0) {
+      this.replay(moves.slice(0, keep));
+      this.mUndone = true;
+    }
+    this.redraw();
+  }
+
+  /**
+   * 待ったのあとに残る手の数を調べる
+   *
+   * @param moves - 対局の手
+   * @returns 残る手の数。戻せる手がなければ -1
+   */
+  private movesToKeep(moves: ReversiMove[]): number {
+    if (this.mGameEndSts != 0) return -1;
+    return moves.findLastIndex((move) => this.mSetting.mMode == ReversiConst.DEF_MODE_TWO || move.color == this.mCurColor);
+  }
+
+  /**
+   * 盤の履歴の写しを作る。盤は履歴の座標を使い回すため、写しでないと再生で変わる
+   *
+   * @returns 対局の手
+   */
+  private getMoves(): ReversiMove[] {
+    const moves: ReversiMove[] = [];
+    for (let i = 0; i < this.mReversi.getHistoryCnt(); i++) {
+      const { color, point } = this.mReversi.getHistory(i);
+      moves.push({ color, y: point.y, x: point.x });
+    }
+    return moves;
+  }
+
+  /**
+   * 最初から手を打ち直し、次の手番を設定する。置けない色はパスになるので、色は手順から決める
+   *
+   * @param moves - 打つ手。色は使わない
+   * @returns すべての手を打てたか
+   */
+  private replay(moves: ReversiMove[]): boolean {
+    const opponent = (color: number): number =>
+      color == ReversiConst.REVERSI_STS_BLACK ? ReversiConst.REVERSI_STS_WHITE : ReversiConst.REVERSI_STS_BLACK;
+    const afterPass = (color: number): number => (this.mReversi.getColorEna(color) != 0 ? opponent(color) : color);
+    this.mReversi.reset();
+    let turn = afterPass(ReversiConst.REVERSI_STS_BLACK);
+    for (const { y, x } of moves) {
+      if (this.mReversi.setMasuSts(turn, y, x) != 0) return false;
+      turn = afterPass(opponent(turn));
+    }
+    this.mCurColor = turn;
+    return true;
+  }
+
+  /**
+   * 設定と手から、終わっていない対局を作り直す。手はブラウザから来るので、対局で起こらないものは受け付けない
+   *
+   * @param setting - 検証済みの対局設定
+   * @param points - 打ったマス
+   * @param undone - 待ったを使ったか
+   * @returns 作り直した対局。続けられない手順なら null
+   */
+  public static restore(setting: ReversiSetting, points: ReversiPoint[], undone: boolean): ReversiPlay | null {
+    const game = new ReversiPlay();
+    game.mSetting = setting;
+    game.applyGameSpd();
+    game.mReversi.setMasuCnt(setting.mMasuCnt);
+    if (!game.replay(points.map(({ y, x }) => ({ color: ReversiConst.REVERSI_STS_NONE, y, x })))) return null;
+    // 返答のあとは、必ず置ける色の番になる。CPU の番にはならない
+    if (game.mReversi.getColorEna(game.mCurColor) != 0) return null;
+    if (setting.mMode == ReversiConst.DEF_MODE_ONE && game.mCurColor != setting.mPlayer) return null;
+    game.mUndone = undone;
+    return game;
+  }
+
+  /** 最後に打ったマスを知らせる。手がないときと、終了時のアニメーションで石を並べ直したあとは -1, -1 */
+  private sendLastMove(): void {
+    const sorted = this.mGameEndSts != 0 && this.mSetting.mEndAnim == ReversiConst.DEF_END_ANIM_ON;
+    const last = sorted ? undefined : this.getMoves().at(-1);
+    if (this.mDelegate != null && this.mCallbacks != null) this.mCallbacks.Funcs.push(this.mDelegate.lastMove(last?.y ?? -1, last?.x ?? -1));
+  }
+
+  /** 棋譜と、待ったができるかを知らせる */
+  private sendMoves(): void {
+    const moves = this.getMoves();
+    const text = moves.map(({ color, y, x }) => `${color}${String.fromCharCode(97 + x)}${y + 1}`).join(" ");
+    if (this.mDelegate != null && this.mCallbacks != null) this.mCallbacks.Funcs.push(this.mDelegate.moves(text, this.movesToKeep(moves) >= 0));
   }
 
   /**
@@ -932,6 +1058,7 @@ class ReversiPlay {
 
     this.mGameEndSts = session.mGameEndSts;
     this.mPlayLock = session.mPlayLock;
+    this.mUndone = session.mUndone || false;
 
     this.mDelegate = session.mDelegate;
     this.mCallbacks = session.mCallbacks;
