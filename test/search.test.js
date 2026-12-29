@@ -134,10 +134,14 @@ test('returns points that the caller can keep', () => {
 function playAgainst(t, level, size, check) {
   const searches = [];
   let reply = [];
-  const { cpuBudget } = ReversiSearch;
+  const { cpuBudget, levelBudget } = ReversiSearch;
   t.mock.method(ReversiSearch, 'cpuBudget', (move) => {
     reply.push(move);
     return cpuBudget(move);
+  });
+  t.mock.method(ReversiSearch, 'levelBudget', (...args) => {
+    assert.equal(args[2], 300000 >> reply.at(-1), 'the budget of this move');
+    return levelBudget(...args);
   });
   let state = 1;
   t.mock.method(Math, 'random', () => {
@@ -179,7 +183,7 @@ for (const [name, level] of [['strong', 2], ['fairly strong', 3]]) {
     let further = 0;
     for (const size of [6, 8]) {
       const searches = playAgainst(t, level, size, (before, legal, move, number) => {
-        const budget = ReversiSearch.levelBudget(level, size, 300000 >> number);
+        const budget = level === 2 ? 300000 >> number : Math.min(100 * size * size, 300000 >> number);
         assert.ok(new ReversiSearch(before, size, budget).best(legal, WHITE).map((point) => `${point.y},${point.x}`).includes(move), move);
         if (number > 0) further++;
       });
