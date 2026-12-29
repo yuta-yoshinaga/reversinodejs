@@ -211,6 +211,39 @@ test('answers 409 for a game that the server does not have, and starts none', as
   }
 });
 
+const BAD_SETTINGS = {
+  'no para': {},
+  'broken JSON': { para: '{' },
+  'form fields': { 'para[Mode]': 1 },
+  'a board without squares': { para: '{"MasuCnt":0}' },
+  'a board above the limit': { para: '{"MasuCnt":17}' },
+  'a huge board': { para: '{"MasuCnt":100}' },
+  'a board size that is no number': { para: '{"MasuCnt":"abc"}' },
+  'an unknown mode': { para: '{"Mode":2}' },
+};
+
+test('answers 400 for settings that are not valid, and starts no game', async () => {
+  await startServer();
+  for (const [name, fields] of Object.entries(BAD_SETTINGS)) {
+    const response = await post({ func: 'setSetting', ...fields }, {});
+    assert.equal(response.status, 400, name);
+    assert.deepEqual(await response.json(), { Auth: '', Callbacks: { Funcs: [] } }, name);
+    assert.deepEqual(response.headers.getSetCookie(), [], name);
+  }
+});
+
+test('settings that are not valid leave the game alone', async () => {
+  await startServer();
+  const { cookie } = await send({ func: 'setSetting', para: TWO_PLAYERS });
+  await send({ func: 'reversiPlay', y: 2, x: 4 }, cookie);
+  for (const [name, fields] of Object.entries(BAD_SETTINGS)) {
+    assert.equal((await post({ func: 'setSetting', ...fields }, { cookie })).status, 400, name);
+  }
+  // White can play 2,3 only after the move of black.
+  const { body } = await send({ func: 'reversiPlay', y: 2, x: 3 }, cookie);
+  assert.deepEqual(discs(body), ['2,3=2', '3,3=2']);
+});
+
 test('a restarted server reports the lost game, and the page can start a new one', async () => {
   await startServer();
   const { cookie } = await send({ func: 'setSetting', para: TWO_PLAYERS });
