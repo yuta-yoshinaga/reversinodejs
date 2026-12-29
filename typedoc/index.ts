@@ -10,6 +10,7 @@ import ReversiPlay = require("../src/ReversiPlay");
 import ReversiPlayDelegate = require("../src/ReversiPlayDelegate");
 import ReversiPlayInterfaceImpl = require("../src/ReversiPlayInterfaceImpl");
 import ReversiPoint = require("../src/ReversiPoint");
+import ReversiSearch = require("../src/ReversiSearch");
 import ReversiSetting = require("../src/ReversiSetting");
-export { CallbacksJson, FuncsJson, ResJson, Reversi, ReversiAnz, ReversiConst, ReversiHistory, ReversiPlay, ReversiPlayDelegate, ReversiPlayInterfaceImpl, ReversiPoint, ReversiSetting };
+export { CallbacksJson, FuncsJson, ResJson, Reversi, ReversiAnz, ReversiConst, ReversiHistory, ReversiPlay, ReversiPlayDelegate, ReversiPlayInterfaceImpl, ReversiPoint, ReversiSearch, ReversiSetting };
 export type { ReversiPlayInterface } from "../src/ReversiPlayInterface";
