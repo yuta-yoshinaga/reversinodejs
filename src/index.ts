@@ -62,6 +62,14 @@ app.use(session(sess));
 app.post("/FrontController", (req, res) => {
   // Express 5 leaves the body undefined when no parser reads it.
   const body = req.body || {};
+  let setting: ReversiSetting | null = null;
+  if (body.func == "setSetting") {
+    setting = ReversiSetting.fromPara(body.para);
+    if (setting === null) {
+      res.status(400).json({ Auth: "", Callbacks: { Funcs: [] } });
+      return;
+    }
+  }
   if (
     req.session.rvPlay == null &&
     (body.func == "reversiPlay" || body.func == "reset")
@@ -80,26 +88,7 @@ app.post("/FrontController", (req, res) => {
   rvPlay.setmCallbacks(new CallbacksJson());
   let resJson = new ResJson();
   if (body.func == "setSetting") {
-    let para = JSON.parse(body.para);
-    let reversiSetting : ReversiSetting = new ReversiSetting();
-    reversiSetting.mMode = para.Mode;
-    reversiSetting.mType = para.Type;
-    reversiSetting.mPlayer = para.Player;
-    reversiSetting.mAssist = para.Assist;
-    reversiSetting.mGameSpd = para.GameSpd;
-    reversiSetting.mEndAnim = para.EndAnim;
-    reversiSetting.mMasuCntMenu = para.MasuCntMenu;
-    reversiSetting.mMasuCnt = para.MasuCnt;
-    reversiSetting.mPlayCpuInterVal = para.PlayCpuInterVal;
-    reversiSetting.mPlayDrawInterVal = para.PlayDrawInterVal;
-    reversiSetting.mEndDrawInterVal = para.EndDrawInterVal;
-    reversiSetting.mEndInterVal = para.EndInterVal;
-    reversiSetting.mTheme = para.Theme;
-    reversiSetting.mPlayerColor1 = para.PlayerColor1;
-    reversiSetting.mPlayerColor2 = para.PlayerColor2;
-    reversiSetting.mBackGroundColor = para.BackGroundColor;
-    reversiSetting.mBorderColor = para.BorderColor;
-    rvPlay.setSetting(reversiSetting);
+    rvPlay.setSetting(setting as ReversiSetting);
     rvPlay.reset();
     resJson.Auth = "[SUCCESS]";
   } else if (body.func == "reset") {

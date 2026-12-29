@@ -51,6 +51,72 @@ class ReversiSetting {
 
   /** 初期設定を作る */
   public constructor() {}
+
+  /**
+   * JSON 文字列から設定を作る。
+   *
+   * | 項目 | 検証 |
+   * | --- | --- |
+   * | Mode, Type, Player, Assist, GameSpd, EndAnim, MasuCnt | 定数の範囲内の整数 |
+   * | MasuCntMenu, PlayCpuInterVal, PlayDrawInterVal, EndDrawInterVal, EndInterVal | 有限で 0 以上の数 |
+   * | Theme, PlayerColor1, PlayerColor2, BackGroundColor, BorderColor | UTF-8 で 64 バイト以下 |
+   *
+   * @param para - 設定を表す JSON 文字列
+   * @returns 検証済みの設定。形式または値が不正な場合は null
+   */
+  public static fromPara(para: unknown): ReversiSetting | null {
+    if (typeof para !== "string") {
+      return null;
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(para);
+    } catch (error) {
+      return null;
+    }
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return null;
+    }
+
+    const integerRange = (min: number, max: number) =>
+      (value: unknown): boolean => typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
+    const nonNegativeNumber = (value: unknown): boolean =>
+      typeof value === "number" && Number.isFinite(value) && value >= 0;
+    const shortText = (value: unknown): boolean => typeof value === "string" && Buffer.byteLength(value, "utf8") <= 64;
+    const fields: Array<[string, keyof ReversiSetting, (value: unknown) => boolean]> = [
+      ["Mode", "mMode", integerRange(ReversiConst.DEF_MODE_ONE, ReversiConst.DEF_MODE_TWO)],
+      ["Type", "mType", integerRange(ReversiConst.DEF_TYPE_EASY, ReversiConst.DEF_TYPE_HARD)],
+      ["Player", "mPlayer", integerRange(ReversiConst.REVERSI_STS_BLACK, ReversiConst.REVERSI_STS_WHITE)],
+      ["Assist", "mAssist", integerRange(ReversiConst.DEF_ASSIST_OFF, ReversiConst.DEF_ASSIST_ON)],
+      ["GameSpd", "mGameSpd", integerRange(ReversiConst.DEF_GAME_SPD_FAST, ReversiConst.DEF_GAME_SPD_SLOW)],
+      ["EndAnim", "mEndAnim", integerRange(ReversiConst.DEF_END_ANIM_OFF, ReversiConst.DEF_END_ANIM_ON)],
+      ["MasuCntMenu", "mMasuCntMenu", nonNegativeNumber],
+      ["MasuCnt", "mMasuCnt", integerRange(ReversiConst.DEF_MASU_CNT_6_VAL, ReversiConst.DEF_MASU_CNT_MAX_VAL)],
+      ["PlayCpuInterVal", "mPlayCpuInterVal", nonNegativeNumber],
+      ["PlayDrawInterVal", "mPlayDrawInterVal", nonNegativeNumber],
+      ["EndDrawInterVal", "mEndDrawInterVal", nonNegativeNumber],
+      ["EndInterVal", "mEndInterVal", nonNegativeNumber],
+      ["Theme", "mTheme", shortText],
+      ["PlayerColor1", "mPlayerColor1", shortText],
+      ["PlayerColor2", "mPlayerColor2", shortText],
+      ["BackGroundColor", "mBackGroundColor", shortText],
+      ["BorderColor", "mBorderColor", shortText],
+    ];
+    const source = parsed as Record<string, unknown>;
+    const setting = new ReversiSetting();
+    const target = setting as unknown as Record<string, unknown>;
+    for (const [name, property, isValid] of fields) {
+      if (!Object.hasOwn(source, name) || source[name] === null) {
+        continue;
+      }
+      if (!isValid(source[name])) {
+        return null;
+      }
+      target[property] = source[name];
+    }
+    return setting;
+  }
 }
 
 export = ReversiSetting;
