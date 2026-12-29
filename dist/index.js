@@ -53,8 +53,9 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(session(sess));
 app.post("/FrontController", (req, res) => {
+    const body = req.body || {};
     if (req.session.rvPlay == null &&
-        (req.body.func == "reversiPlay" || req.body.func == "reset")) {
+        (body.func == "reversiPlay" || body.func == "reset")) {
         res.status(409).json({ Auth: "", Callbacks: { Funcs: [] } });
         return;
     }
@@ -68,8 +69,8 @@ app.post("/FrontController", (req, res) => {
     rvPlay.setmDelegate(new ReversiPlayDelegate(new ReversiPlayInterfaceImpl()));
     rvPlay.setmCallbacks(new CallbacksJson());
     let resJson = new ResJson();
-    if (req.body.func == "setSetting") {
-        let para = JSON.parse(req.body.para);
+    if (body.func == "setSetting") {
+        let para = JSON.parse(body.para);
         let reversiSetting = new ReversiSetting();
         reversiSetting.mMode = para.Mode;
         reversiSetting.mType = para.Type;
@@ -92,12 +93,12 @@ app.post("/FrontController", (req, res) => {
         rvPlay.reset();
         resJson.Auth = "[SUCCESS]";
     }
-    else if (req.body.func == "reset") {
+    else if (body.func == "reset") {
         rvPlay.reset();
         resJson.Auth = "[SUCCESS]";
     }
-    else if (req.body.func == "reversiPlay") {
-        rvPlay.reversiPlay(Number(req.body.y), Number(req.body.x));
+    else if (body.func == "reversiPlay") {
+        rvPlay.reversiPlay(Number(body.y), Number(body.x));
         resJson.Auth = "[SUCCESS]";
     }
     resJson.Callbacks = rvPlay.getmCallbacks();
@@ -105,5 +106,10 @@ app.post("/FrontController", (req, res) => {
     res.header("Content-Type", "application/json; charset=utf-8");
     res.send(resJson);
 });
-app.listen(port, () => console.log(`reversinodejs listening on port ${port}!`));
+app.listen(port, (error) => {
+    if (error) {
+        throw error;
+    }
+    console.log(`reversinodejs listening on port ${port}!`);
+});
 //# sourceMappingURL=index.js.map

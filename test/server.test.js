@@ -222,3 +222,26 @@ test('a restarted server reports the lost game, and the page can start a new one
   const move = await send({ func: 'reversiPlay', y: 2, x: 4 }, started.cookie);
   assert.deepEqual(discs(move.body), ['2,4=1', '3,4=1']);
 });
+
+test('answers a command without a body that it can read', async () => {
+  await startServer();
+  for (const request of [{}, { body: 'func=reset', headers: { 'content-type': 'text/plain' } }]) {
+    const response = await fetch(`${base}/FrontController`, { method: 'POST', ...request });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { Auth: '', Callbacks: { Funcs: [] } });
+  }
+});
+
+test('fails to start on a port that is in use', async () => {
+  const taken = net.createServer();
+  await new Promise((resolve) => taken.listen(0, resolve));
+  const child = spawn(process.execPath, ['dist/index.js'], { cwd: ROOT, env: { ...process.env, PORT: String(taken.address().port) } });
+  let output = '';
+  child.stdout.on('data', (chunk) => { output += chunk; });
+  child.stderr.on('data', (chunk) => { output += chunk; });
+  const code = await new Promise((resolve) => child.once('close', resolve));
+  await new Promise((resolve) => taken.close(resolve));
+  assert.equal(code, 1);
+  assert.match(output, /EADDRINUSE/);
+  assert.doesNotMatch(output, /listening on port/);
+});
