@@ -1,38 +1,22 @@
-////////////////////////////////////////////////////////////////////////////////
-/**	@file       CallbacksJson.ts
- *	@brief			コールバックJSONクラス実装ファイル
- *	@author			Yuta Yoshinaga
- *	@date       2020.07.25
- *	$Version:   $
- *	$Revision:  $
+/*
+ * CallbacksJson.ts
+ * コールバックJSONクラス実装ファイル
+ * Author: Yuta Yoshinaga
+ * Date: 2020.07.25
  *
- * (c) 2020 Yuta Yoshinaga.
+ * Copyright (c) 2020 Yuta Yoshinaga.
  *
- * - 本ソフトウェアの一部又は全てを無断で複写複製（コピー）することは、
- *   著作権侵害にあたりますので、これを禁止します。
- * - 本製品の使用に起因する侵害または特許権その他権利の侵害に関しては
- *   当方は一切その責任を負いません。
+ * This software is released under the MIT License. See LICENSE.
  */
-////////////////////////////////////////////////////////////////////////////////
 
 import FuncsJson = require("./FuncsJson");
 
-////////////////////////////////////////////////////////////////////////////////
-/**	@class		CallbacksJson
- *	@brief		コールバックJSONクラス実装ファイル
- */
-////////////////////////////////////////////////////////////////////////////////
+/** ページへの指示の一覧 */
 class CallbacksJson {
+  /** 指示。ページは先頭から順に実行する */
   public Funcs: FuncsJson[];
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief    コンストラクタ
-   *	@fn				public constructor()
-   *	@return   ありません
-   *	@author   Yuta Yoshinaga
-   *	@date			2020.07.25
-   */
-  ////////////////////////////////////////////////////////////////////////////////
+  /** 空の一覧を作る */
   public constructor() {
     this.Funcs = new Array();
   }

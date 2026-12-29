@@ -1,35 +1,44 @@
-////////////////////////////////////////////////////////////////////////////////
-/**	@file       ReversiPlay.ts
- *	@brief			リバーシプレイクラス実装ファイル
- *	@author			Yuta Yoshinaga
- *	@date       2020.07.25
- *	$Version:		$
- *	$Revision:  $
+/*
+ * ReversiPlay.ts
+ * リバーシプレイクラス実装ファイル
+ * Author: Yuta Yoshinaga
+ * Date: 2020.07.25
  *
- * (c) 2020 Yuta Yoshinaga.
+ * Copyright (c) 2020 Yuta Yoshinaga.
  *
- * - 本ソフトウェアの一部又は全てを無断で複写複製（コピー）することは、
- *   著作権侵害にあたりますので、これを禁止します。
- * - 本製品の使用に起因する侵害または特許権その他権利の侵害に関しては
- *   当方は一切その責任を負いません。
+ * This software is released under the MIT License. See LICENSE.
  */
-////////////////////////////////////////////////////////////////////////////////
 
-var LC_MSG_DRAW = 0; //!< マス描画
-var LC_MSG_ERASE = 1; //!< マス消去
-var LC_MSG_DRAW_INFO = 2; //!< マス情報描画
-var LC_MSG_ERASE_INFO = 3; //!< マス情報消去
-var LC_MSG_DRAW_ALL = 4; //!< 全マス描画
-var LC_MSG_ERASE_ALL = 5; //!< 全マス消去
-var LC_MSG_DRAW_INFO_ALL = 6; //!< 全マス情報描画
-var LC_MSG_ERASE_INFO_ALL = 7; //!< 全マス情報消去
-var LC_MSG_DRAW_END = 8; //!< 描画終わり
-var LC_MSG_CUR_COL = 9; //!< 現在の色
-var LC_MSG_CUR_COL_ERASE = 10; //!< 現在の色消去
-var LC_MSG_CUR_STS = 11; //!< 現在のステータス
-var LC_MSG_CUR_STS_ERASE = 12; //!< 現在のステータス消去
-var LC_MSG_MSG_DLG = 13; //!< メッセージダイアログ
-var LC_MSG_DRAW_ALL_RESET = 14; //!< 全マスビットマップインスタンスクリア
+/** マス描画 */
+var LC_MSG_DRAW = 0;
+/** マス消去 */
+var LC_MSG_ERASE = 1;
+/** マス情報描画 */
+var LC_MSG_DRAW_INFO = 2;
+/** マス情報消去 */
+var LC_MSG_ERASE_INFO = 3;
+/** 全マス描画 */
+var LC_MSG_DRAW_ALL = 4;
+/** 全マス消去 */
+var LC_MSG_ERASE_ALL = 5;
+/** 全マス情報描画 */
+var LC_MSG_DRAW_INFO_ALL = 6;
+/** 全マス情報消去 */
+var LC_MSG_ERASE_INFO_ALL = 7;
+/** 描画終わり */
+var LC_MSG_DRAW_END = 8;
+/** 現在の色 */
+var LC_MSG_CUR_COL = 9;
+/** 現在の色消去 */
+var LC_MSG_CUR_COL_ERASE = 10;
+/** 現在のステータス */
+var LC_MSG_CUR_STS = 11;
+/** 現在のステータス消去 */
+var LC_MSG_CUR_STS_ERASE = 12;
+/** メッセージダイアログ */
+var LC_MSG_MSG_DLG = 13;
+/** 全マスビットマップインスタンスクリア */
+var LC_MSG_DRAW_ALL_RESET = 14;
 
 import ReversiAnz = require("./ReversiAnz");
 import ReversiPoint = require("./ReversiPoint");
@@ -39,37 +48,37 @@ import ReversiSetting = require("./ReversiSetting");
 import ReversiPlayDelegate = require("./ReversiPlayDelegate");
 import CallbacksJson = require("./CallbacksJson");
 
-////////////////////////////////////////////////////////////////////////////////
-/**	@class		ReversiPlay
- *	@brief		リバーシプレイクラス
- */
-////////////////////////////////////////////////////////////////////////////////
+/** 対局の進行と CPU の思考 */
 class ReversiPlay {
-  private mReversi: Reversi; //!< リバーシクラス
-  private mSetting: ReversiSetting; //!< リバーシ設定クラス
+  /** 盤とルール */
+  private mReversi: Reversi;
+  /** 対局の設定 */
+  private mSetting: ReversiSetting;
 
-  private mCurColor: number = 0; //!< 現在の色
+  /** 今の手番の色。CPU 対戦では人の色 */
+  private mCurColor: number = 0;
 
-  private mCpu: ReversiPoint[]; //!< CPU用ワーク
-  private mEdge: ReversiPoint[]; //!< CPU用角マスワーク
+  /** CPU が打つ候補のうち、角の隣ではないマス */
+  private mCpu: ReversiPoint[];
+  /** CPU が打つ候補のうち、角の隣のマス */
+  private mEdge: ReversiPoint[];
 
-  private mPassEnaB: number = 0; //!< 黒のパス有効フラグ
-  private mPassEnaW: number = 0; //!< 白のパス有効フラグ
+  /** 0 以外なら、黒が置くと白がパスになるマスに印を付ける */
+  private mPassEnaB: number = 0;
+  /** 0 以外なら、白が置くと黒がパスになるマスに印を付ける */
+  private mPassEnaW: number = 0;
 
-  private mGameEndSts: number = 0; //!< ゲーム終了ステータス
-  private mPlayLock: number = 0; //!< プレイロック
+  /** 1 なら、対局の終了を知らせ済み */
+  private mGameEndSts: number = 0;
+  /** 1 の間は手を受け付けない */
+  private mPlayLock: number = 0;
 
-  private mDelegate: ReversiPlayDelegate; //!< デリゲート
-  private mCallbacks: CallbacksJson; //!< コールバック
+  /** ページへの指示を作るデリゲート */
+  private mDelegate: ReversiPlayDelegate;
+  /** たまったページへの指示 */
+  private mCallbacks: CallbacksJson;
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief		コンストラクタ
-   *	@fn				public constructor()
-   *	@return		ありません
-   *	@author		Yuta Yoshinaga
-   *	@date			2020.07.25
-   */
-  ////////////////////////////////////////////////////////////////////////////////
+  /** 初期設定で対局を作る */
   public constructor() {
     this.mReversi = new Reversi(
       ReversiConst.DEF_MASU_CNT_MAX_VAL,
@@ -92,16 +101,12 @@ class ReversiPlay {
     this.reset();
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			リバーシプレイ
-   *	@fn         public reversiPlay(y : number, x : number) : void
-   *	@param[in]  y : number			Y座標
-   *	@param[in]  x : number			X座標
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 人の 1 手を進める。CPU 対戦では、続けて CPU も打つ
+   *
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public reversiPlay(y: number, x: number): void {
     var update: number = 0;
     var cpuEna: number = 0;
@@ -189,16 +194,12 @@ class ReversiPlay {
     }
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			リバーシプレイサブ
-   *	@fn         public reversiPlaySub(cpuEna: number, tmpCol: number): void
-   *	@param[in]  cpuEna : number
-   *	@param[in]  tmpCol : number
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * CPU の手番を進める。人がパスになる間は、CPU が続けて打つ
+   *
+   * @param cpuEna - 1 なら CPU が打つ
+   * @param tmpCol - CPU の色
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public reversiPlaySub(cpuEna: number, tmpCol: number): void {
     var ret: number;
     for (;;) {
@@ -220,14 +221,7 @@ class ReversiPlay {
     }
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief		リバーシプレイ終了
-   *	@fn				public reversiPlayEnd() : void
-   *	@return		ありません
-   *	@author		Yuta Yoshinaga
-   *	@date			2020.07.25
-   */
-  ////////////////////////////////////////////////////////////////////////////////
+  /** 対局を終え、結果を知らせる */
   public reversiPlayEnd(): void {
     if (this.mGameEndSts == 0) {
       this.mGameEndSts = 1;
@@ -282,15 +276,11 @@ class ReversiPlay {
     }
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			リバーシプレイパス
-   *	@fn         public reversiPlayPass(color : number) : void
-   *	@param[in]  color : number		パス色
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * パスを知らせる
+   *
+   * @param color - パスになった色
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public reversiPlayPass(color: number): void {
     // *** パスメッセージ *** //
     if (this.mSetting.mMode == ReversiConst.DEF_MODE_ONE) {
@@ -303,16 +293,13 @@ class ReversiPlay {
     }
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			リバーシプレイコンピューター
-   *	@fn         public reversiPlayCpu(color : number,cpuEna : number) : number
-   *	@param[in]  color : number		CPU色
-   *	@param[in]  cpuEna : number		CPU有効フラグ
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * CPU が打つマスを決めて、石を置く
+   *
+   * @param color - CPU の色
+   * @param cpuEna - 1 なら CPU が打つ
+   * @returns 1: 石を置いた、0: 置いていない
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public reversiPlayCpu(color: number, cpuEna: number): number {
     var update: number = 0;
     var setY: number;
@@ -618,15 +605,11 @@ class ReversiPlay {
     return update;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			マス描画更新
-   *	@fn         public drawUpdate(assist : number) : void
-   *	@param[in]  assist : number	アシスト設定
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 変わったマス、手番、石の数を描き直す
+   *
+   * @param assist - DEF_ASSIST_ON なら、置ける場所の表示も描き直す
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public drawUpdate(assist: number): void {
     if (assist == ReversiConst.DEF_ASSIST_ON) {
       for (var i = 0; i < this.mSetting.mMasuCnt; i++) {
@@ -652,15 +635,11 @@ class ReversiPlay {
     this.execMessage(LC_MSG_CUR_STS, null);
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			マス描画強制更新
-   *	@fn         public drawUpdateForcibly(assist : number) : void
-   *	@param[in]  assist : number	アシスト設定
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * すべてのマス、手番、石の数を描き直す
+   *
+   * @param assist - DEF_ASSIST_ON なら置ける場所を表示し、それ以外なら消す
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public drawUpdateForcibly(assist: number): void {
     // *** メッセージ送信 *** //
     this.execMessage(LC_MSG_DRAW_ALL, null);
@@ -677,14 +656,7 @@ class ReversiPlay {
     this.execMessage(LC_MSG_CUR_STS, null);
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief		リセット処理
-   *	@fn				public reset() : void
-   *	@return		ありません
-   *	@author		Yuta Yoshinaga
-   *	@date			2020.07.25
-   */
-  ////////////////////////////////////////////////////////////////////////////////
+  /** 今の設定で新しい対局を始める。人が後手の CPU 対戦では、CPU が 1 手目を打つ */
   public reset(): void {
     this.mPassEnaB = 0;
     this.mPassEnaW = 0;
@@ -735,14 +707,11 @@ class ReversiPlay {
     this.execMessage(LC_MSG_DRAW_END, null);
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief		ゲーム終了アニメーション
-   *	@fn				public gameEndAnimExec() : number
-   *	@return		ウェイト時間
-   *	@author		Yuta Yoshinaga
-   *	@date			2020.07.25
+  /**
+   * 石を色ごとに並べ直す、終了時のアニメーションを描く
+   *
+   * @returns 結果を知らせるまでの待ち時間（ミリ秒）。アニメーションがオフなら 0
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public gameEndAnimExec(): number {
     var bCnt,
       wCnt,
@@ -818,16 +787,12 @@ class ReversiPlay {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			描画メッセージ送信
-   *	@fn         public int sendDrawMsg(int y,int x)
-   *	@param[in]  int y			Y座標
-   *	@param[in]  int x			X座標
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 1 マスを描く
+   *
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public sendDrawMsg(y: number, x: number): void {
     var mTmpPoint: any = new ReversiPoint();
     mTmpPoint.y = y;
@@ -836,16 +801,12 @@ class ReversiPlay {
     this.execMessage(LC_MSG_DRAW, mTmpPoint);
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			情報描画メッセージ送信
-   *	@fn         public int sendDrawInfoMsg(int y,int x)
-   *	@param[in]  int y			Y座標
-   *	@param[in]  int x			X座標
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 1 マスの、置ける場所の表示を描く
+   *
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public sendDrawInfoMsg(y: number, x: number): void {
     var mTmpPoint: any = new ReversiPoint();
     mTmpPoint.y = y;
@@ -854,35 +815,27 @@ class ReversiPlay {
     this.execMessage(LC_MSG_DRAW_INFO, mTmpPoint);
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			メッセージ表示
-   *	@fn         private viewMsgDlg(title: string, msg: string): void
-   *	@param[in]  title: string	タイトル
-   *	@param[in]  msg: string		メッセージ
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * メッセージを表示するページへの指示を加える
+   *
+   * @param title - タイトル
+   * @param msg - 本文
    */
-  ////////////////////////////////////////////////////////////////////////////////
   private viewMsgDlg(title: string, msg: string): void {
     if (this.mDelegate != null && this.mCallbacks != null) {
       this.mCallbacks.Funcs.push(this.mDelegate.viewMsgDlg(title, msg));
     }
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			描画コールバック
-   *	@fn         private drawSingle(y : number, x : number, sts : number, bk : number, text : string): void
-   *	@param[in]  y : number		Y座標
-   *	@param[in]  x : number		X座標
-   *	@param[in]  sts : number	ステータス
-   *	@param[in]  bk : number		背景種類
-   *	@param[in]  text : string	表示テキスト
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 1 マスを描くページへの指示を加える
+   *
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
+   * @param sts - マスの状態（REVERSI_STS_*）
+   * @param bk - マスの背景。{@link Reversi.getMasuStsEna} の値
+   * @param text - マスに表示する、裏返せる石の数
    */
-  ////////////////////////////////////////////////////////////////////////////////
   private drawSingle(
     y: number,
     x: number,
@@ -898,73 +851,58 @@ class ReversiPlay {
     }
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			現在の色コールバック
-   *	@fn         public curColMsg(text : string): void
-   *	@param[in]  text : string	表示テキスト
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 手番の表示を変えるページへの指示を加える
+   *
+   * @param text - 手番の文。空文字なら消す
    */
-  ////////////////////////////////////////////////////////////////////////////////
   private curColMsg(text: string): void {
     if (this.mDelegate != null && this.mCallbacks != null) {
       this.mCallbacks.Funcs.push(this.mDelegate.curColMsg(text));
     }
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			現在のステータスコールバック
-   *	@fn         private curStsMsg(text : string): void
-   *	@param[in]  text : string	表示テキスト
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 石の数の表示を変えるページへの指示を加える
+   *
+   * @param text - 石の数の文。空文字なら消す
    */
-  ////////////////////////////////////////////////////////////////////////////////
   private curStsMsg(text: string): void {
     if (this.mDelegate != null && this.mCallbacks != null) {
       this.mCallbacks.Funcs.push(this.mDelegate.curStsMsg(text));
     }
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			ゲーム結果メッセージ
-   *	@fn         private gameResult(winner: number, player: number, level: number): void
-   *	@return		ありません
+  /**
+   * 対局の結果を伝えるページへの指示を加える
+   *
+   * @param winner - 勝った色（REVERSI_STS_*）。引き分けは 0
+   * @param player - CPU 対戦での人の色。二人対戦では 0
+   * @param level - CPU の強さ（DEF_TYPE_*）。二人対戦では 0
    */
-  ////////////////////////////////////////////////////////////////////////////////
   private gameResult(winner: number, player: number, level: number): void {
     if (this.mDelegate != null && this.mCallbacks != null) {
       this.mCallbacks.Funcs.push(this.mDelegate.gameResult(winner, player, level));
     }
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			現在のステータスコールバック
-   *	@fn				  wait(time : number): void
-   *	@param[in]  time : number	ウェイト時間(msec)
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date	      2020.07.25
+  /**
+   * 次の指示まで待たせるページへの指示を加える
+   *
+   * @param time - 待ち時間（ミリ秒）
    */
-  ////////////////////////////////////////////////////////////////////////////////
   private wait(time: number): void {
     if (this.mDelegate != null && this.mCallbacks != null) {
       this.mCallbacks.Funcs.push(this.mDelegate.wait(time));
     }
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			メッセージ
-   *	@fn         private execMessage(message : number) :void
-   *	@param[in]  title: string	タイトル
-   *	@param[in]  msg: string		メッセージ
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 描画の種類に応じて、ページへの指示を加える
+   *
+   * @param what - 描画の種類（LC_MSG_*）
+   * @param obj - 1 マスだけを描く種類ではマスの座標。ほかの種類では null
    */
-  ////////////////////////////////////////////////////////////////////////////////
   private execMessage(what: number, obj: any): void {
     var dMode,
       dBack,
@@ -1074,90 +1012,65 @@ class ReversiPlay {
     }
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			セッター
-   *	@fn         public setSetting(mSetting: ReversiSetting): void
-   *	@param[in]  mSetting: ReversiSetting
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 対局の設定を変える。盤に反映するには、続けて reset を呼ぶ
+   *
+   * @param mSetting - 新しい設定
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public setSetting(mSetting: ReversiSetting): void {
     this.mSetting = mSetting;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief		ゲッター
-   *	@fn				public getetSetting(): ReversiSetting
-   *	@return		リバーシ設定クラス
-   *	@author		Yuta Yoshinaga
-   *	@date			2020.07.25
+  /**
+   * 対局の設定を取得する
+   *
+   * @returns 今の設定
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getetSetting(): ReversiSetting {
     return this.mSetting;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			セッター
-   *	@fn         public setmDelegate(mDelegate: ReversiPlayDelegate): void
-   *	@param[in]  mDelegate: ReversiPlayDelegate
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * ページへの指示を作るデリゲートを設定する
+   *
+   * @param mDelegate - デリゲート
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public setmDelegate(mDelegate: ReversiPlayDelegate): void {
     this.mDelegate = mDelegate;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief		ゲッター
-   *	@fn				public getmDelegate(): ReversiPlayDelegate
-   *	@return		デリゲート
-   *	@author		Yuta Yoshinaga
-   *	@date			2020.07.25
+  /**
+   * ページへの指示を作るデリゲートを取得する
+   *
+   * @returns デリゲート
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getmDelegate(): ReversiPlayDelegate {
     return this.mDelegate;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			セッター
-   *	@fn         public setmCallbacks(mCallbacks: CallbacksJson): void
-   *	@param[in]  mCallbacks: CallbacksJson
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * ページへの指示をためる先を設定する
+   *
+   * @param mCallbacks - 指示の一覧
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public setmCallbacks(mCallbacks: CallbacksJson): void {
     this.mCallbacks = mCallbacks;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief		ゲッター
-   *	@fn				public getmCallbacks(): CallbacksJson
-   *	@return		デリゲート
-   *	@author		Yuta Yoshinaga
-   *	@date			2020.07.25
+  /**
+   * たまったページへの指示を取得する
+   *
+   * @returns 指示の一覧
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getmCallbacks(): CallbacksJson {
     return this.mCallbacks;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			セッター
-   *	@fn         public setSession(session: any): void
-   *	@param[in]  session: any
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * セッションに保存した値から対局を復元する
+   *
+   * @param session - 保存した ReversiPlay の値
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public setSession(session: any): void {
     this.mReversi.setSession(session.mReversi);
     this.mSetting = session.mSetting;

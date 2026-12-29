@@ -20,6 +20,7 @@ npm run coverage  # dist/ line and branch coverage must each be at least 80%
 npm run lint
 npm run typecheck
 npm run dist:check
+npm run docs  # needs npm ci --prefix typedoc
 scripts/shared-page.sh check  # requires network access
 PORT=8080 npm start
 npm run dev
@@ -28,7 +29,8 @@ for t in .claude/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done
 
 ## Architecture
 
-- The source uses TypeScript `namespace` blocks with `require` and `module.exports`.
+- The source uses `import X = require(...)` and `export = X`, so `dist/` stays CommonJS.
+- `src/` is documented with TSDoc comments in Japanese. `.github/workflows/api-docs.yml` builds them with TypeDoc and publishes https://yuta-yoshinaga.github.io/reversinodejs/ on every push to `develop`; an undocumented class, method or property, or an unknown tag, fails the build. List a new class in `typedoc/index.ts`. `typedoc/` has its own package because TypeDoc needs TypeScript 6. Do not commit `_site/`.
 - `Reversi` implements board state and rules. `ReversiPlay` coordinates turns, settings, CPU play, and callbacks. `ReversiAnz` holds move-analysis values. `ReversiConst` defines game constants. `ReversiHistory` records one move (color and point); `ReversiPoint` stores a coordinate. `ReversiSetting` holds game settings.
 - `ReversiPlayDelegate` forwards game events through `ReversiPlayInterface`; `ReversiPlayInterfaceImpl` creates JSON function callbacks. `CallbacksJson` contains those callbacks, `FuncsJson` represents one callback, and `ResJson` is the HTTP response shape.
 - **Commit `dist/` with source changes.** Render runs `npm install` and then `node dist/index.js`; it does not compile. After changing `src/`, run `npm run build` and include the resulting `dist/` files in the same commit. `npm run dist:check` verifies that `dist/` matches. Tests also read `dist/`, so build before running tests.

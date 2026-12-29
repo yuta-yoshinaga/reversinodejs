@@ -1,19 +1,13 @@
-////////////////////////////////////////////////////////////////////////////////
-/**	@file       Reversi.ts
- *	@brief			リバーシクラス実装ファイル
- *	@author			Yuta Yoshinaga
- *	@date       2020.07.25
- *	$Version:		$
- *	$Revision:  $
+/*
+ * Reversi.ts
+ * リバーシクラス実装ファイル
+ * Author: Yuta Yoshinaga
+ * Date: 2020.07.25
  *
- * (c) 2020 Yuta Yoshinaga.
+ * Copyright (c) 2020 Yuta Yoshinaga.
  *
- * - 本ソフトウェアの一部又は全てを無断で複写複製（コピー）することは、
- *   著作権侵害にあたりますので、これを禁止します。
- * - 本製品の使用に起因する侵害または特許権その他権利の侵害に関しては
- *   当方は一切その責任を負いません。
+ * This software is released under the MIT License. See LICENSE.
  */
-////////////////////////////////////////////////////////////////////////////////
 
 const extend = require("extend");
 
@@ -22,43 +16,55 @@ import ReversiPoint = require("./ReversiPoint");
 import ReversiHistory = require("./ReversiHistory");
 import ReversiConst = require("./ReversiConst");
 
-////////////////////////////////////////////////////////////////////////////////
-/**	@class		Reversi
- *	@brief		リバーシクラス
- */
-////////////////////////////////////////////////////////////////////////////////
+/** リバーシの盤とルール */
 class Reversi {
-  private mMasuSts: number[][]; //!< マスの状態
-  private mMasuStsOld: number[][]; //!< 以前のマスの状態
-  private mMasuStsEnaB: number[][]; //!< 黒の置ける場所
-  private mMasuStsCntB: number[][]; //!< 黒の獲得コマ数
-  private mMasuStsPassB: number[][]; //!< 黒が相手をパスさせる場所
-  private mMasuStsAnzB: ReversiAnz[][]; //!< 黒がその場所に置いた場合の解析結果
-  private mMasuPointB: ReversiPoint[]; //!< 黒の置ける場所座標一覧
-  private mMasuPointCntB: number; //!< 黒の置ける場所座標一覧数
-  private mMasuBetCntB: number; //!< 黒コマ数
-  private mMasuStsEnaW: number[][]; //!< 白の置ける場所
-  private mMasuStsCntW: number[][]; //!< 白の獲得コマ数
-  private mMasuStsPassW: number[][]; //!< 白が相手をパスさせる場所
-  private mMasuStsAnzW: ReversiAnz[][]; //!< 白がその場所に置いた場合の解析結果
-  private mMasuPointW: ReversiPoint[]; //!< 白の置ける場所座標一覧
-  private mMasuPointCntW: number; //!< 白の置ける場所座標一覧数
-  private mMasuBetCntW: number; //!< 白コマ数
-  private mMasuCnt: number; //!< 縦横マス数
-  private mMasuCntMax: number; //!< 縦横マス最大数
-  private mMasuHistCur: number; //!< 履歴現在位置
-  private mMasuHist: ReversiHistory[]; //!< 履歴
+  /** マスの状態 */
+  private mMasuSts: number[][];
+  /** 直前の手より前のマスの状態 */
+  private mMasuStsOld: number[][];
+  /** 黒の置ける場所。値は {@link Reversi.getMasuStsEna} と同じ */
+  private mMasuStsEnaB: number[][];
+  /** 黒が置いたときに裏返せる石の数 */
+  private mMasuStsCntB: number[][];
+  /** 黒が置くと白がパスになる場所 */
+  private mMasuStsPassB: number[][];
+  /** 黒がその場所に置いた場合の解析結果 */
+  private mMasuStsAnzB: ReversiAnz[][];
+  /** 黒の置けるマスの一覧 */
+  private mMasuPointB: ReversiPoint[];
+  /** 黒の置けるマスの数 */
+  private mMasuPointCntB: number;
+  /** 黒の石の数 */
+  private mMasuBetCntB: number;
+  /** 白の置ける場所。値は {@link Reversi.getMasuStsEna} と同じ */
+  private mMasuStsEnaW: number[][];
+  /** 白が置いたときに裏返せる石の数 */
+  private mMasuStsCntW: number[][];
+  /** 白が置くと黒がパスになる場所 */
+  private mMasuStsPassW: number[][];
+  /** 白がその場所に置いた場合の解析結果 */
+  private mMasuStsAnzW: ReversiAnz[][];
+  /** 白の置けるマスの一覧 */
+  private mMasuPointW: ReversiPoint[];
+  /** 白の置けるマスの数 */
+  private mMasuPointCntW: number;
+  /** 白の石の数 */
+  private mMasuBetCntW: number;
+  /** 縦横のマス数 */
+  private mMasuCnt: number;
+  /** 縦横のマス数の最大値 */
+  private mMasuCntMax: number;
+  /** 履歴にある手の数 */
+  private mMasuHistCur: number;
+  /** 手の履歴 */
+  private mMasuHist: ReversiHistory[];
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			コンストラクタ
-   *	@fn         public constructor(masuCnt:number,masuMax:number)
-   *	@param[in]  masuCnt:number		縦横マス数
-   *	@param[in]  masuMax:number		縦横マス最大数
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 盤を作る
+   *
+   * @param masuCnt - 縦横のマス数
+   * @param masuMax - 縦横のマス数の最大値
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public constructor(masuCnt: number, masuMax: number) {
     this.mMasuCnt = masuCnt;
     this.mMasuCntMax = masuMax;
@@ -124,14 +130,7 @@ class Reversi {
     this.reset();
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief		リセット
-   *	@fn				public reset() : void
-   *	@return		ありません
-   *	@author		Yuta Yoshinaga
-   *	@date			2020.07.25
-   */
-  ////////////////////////////////////////////////////////////////////////////////
+  /** 盤を対局開始の状態に戻す */
   public reset(): void {
     for (var i = 0; i < this.mMasuCnt; i++) {
       for (var j = 0; j < this.mMasuCnt; j++) {
@@ -154,15 +153,12 @@ class Reversi {
     this.mMasuStsOld = extend(true, [], this.mMasuSts);
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			各コマの置ける場所等のステータス作成
-   *	@fn         private makeMasuSts(color : number) : number
-   *	@param[in]  color : number		ステータスを作成するコマ
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 指定した色が置けるマスと、そこで裏返せる石の数を調べ直す
+   *
+   * @param color - 石の色（REVERSI_STS_BLACK か REVERSI_STS_WHITE）
+   * @returns 0: 置けるマスがある、-1: 置けるマスがない
    */
-  ////////////////////////////////////////////////////////////////////////////////
   private makeMasuSts(color: number): number {
     var flg: number;
     var okflg: number = 0;
@@ -434,17 +430,13 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			コマをひっくり返す
-   *	@fn         private revMasuSts(color : number,y : number,x : number) : void
-   *	@param[in]  color : number		ひっくり返す元コマ
-   *	@param[in]  y : number			ひっくり返す元コマのY座標
-   *	@param[in]  x : number			ひっくり返す元コマのX座標
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 置いた石にはさまれた相手の石を裏返す
+   *
+   * @param color - 置いた石の色
+   * @param y - 置いたマスの Y 座標
+   * @param x - 置いたマスの X 座標
    */
-  ////////////////////////////////////////////////////////////////////////////////
   private revMasuSts(color: number, y: number, x: number): void {
     var cnt1: number;
     var cnt2: number;
@@ -677,43 +669,32 @@ class Reversi {
     }
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			パラメーター範囲チェック
-   *	@fn         private checkPara(para : number,min : number,max : number) : number
-   *	@param[in]  para : number		チェックパラメーター
-   *	@param[in]  min : number		パラメーター最小値
-   *	@param[in]  max : number		パラメーター最大値
-   *	@return			0 : 成功 それ以外 : 失敗
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 値が範囲内かを調べる
+   *
+   * @param para - 調べる値
+   * @param min - 最小値
+   * @param max - 最大値
+   * @returns 0: 範囲内、-1: 範囲外
    */
-  ////////////////////////////////////////////////////////////////////////////////
   private checkPara(para: number, min: number, max: number): number {
     var ret: number = -1;
     if (min <= para && para <= max) ret = 0;
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			添字の範囲チェック
-   *	@fn         private isIndex(num : number,count : number) : boolean
-   *	@param[in]  num : number		チェックする値
-   *	@param[in]  count : number		要素数
-   *	@return			true : 0 から count - 1 までの整数 false : それ以外
+  /**
+   * 値を配列の添字に使えるかを調べる
+   *
+   * @param num - 調べる値
+   * @param count - 要素数
+   * @returns true: 0 から count - 1 までの整数、false: それ以外
    */
-  ////////////////////////////////////////////////////////////////////////////////
   private isIndex(num: number, count: number): boolean {
     return num >= 0 && num < count && Math.floor(num) === num;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief		解析を行う(黒)
-   *	@fn				private AnalysisReversiBlack() : void
-   *	@return		ありません
-   *	@author		Yuta Yoshinaga
-   *	@date			2020.07.25
-   */
-  ////////////////////////////////////////////////////////////////////////////////
+  /** 黒が置けるマスごとに、置いた後の盤を解析する */
   private AnalysisReversiBlack(): void {
     var tmpX: number;
     var tmpY: number;
@@ -872,14 +853,7 @@ class Reversi {
     }
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief		解析を行う(白)
-   *	@fn				private AnalysisReversiWhite() : void
-   *	@return		ありません
-   *	@author		Yuta Yoshinaga
-   *	@date			2020.07.25
-   */
-  ////////////////////////////////////////////////////////////////////////////////
+  /** 白が置けるマスごとに、置いた後の盤を解析する */
   private AnalysisReversiWhite(): void {
     var tmpX: number;
     var tmpY: number;
@@ -1038,16 +1012,12 @@ class Reversi {
     }
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			解析を行う
-   *	@fn         public AnalysisReversi(bPassEna : number,wPassEna : number) : void
-   *	@param[in]  bPassEna : number		1=黒パス有効
-   *	@param[in]  wPassEna : number		1=白パス有効
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 両方の色について、置けるマスごとに置いた後の盤を解析する
+   *
+   * @param bPassEna - 0 以外なら、黒が置くと白がパスになるマスに印（3）を付ける
+   * @param wPassEna - 0 以外なら、白が置くと黒がパスになるマスに印（3）を付ける
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public AnalysisReversi(bPassEna: number, wPassEna: number): void {
     var tmpX: number;
     var tmpY: number;
@@ -1086,16 +1056,13 @@ class Reversi {
     }
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			マスステータスを取得
-   *	@fn         public getMasuSts(y : number,x : number) : number
-   *	@param[in]  y : number			取得するマスのY座標
-   *	@param[in]  x : number			取得するマスのX座標
-   *	@return			-1 : 失敗 それ以外 : マスステータス
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * マスの状態を取得する
+   *
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
+   * @returns マスの状態（REVERSI_STS_*）。盤の外は -1
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getMasuSts(y: number, x: number): number {
     var ret: number = -1;
     if (
@@ -1106,16 +1073,13 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			以前のマスステータスを取得
-   *	@fn         public getMasuStsOld(y : number,x : number) : number
-   *	@param[in]  y : number			取得するマスのY座標
-   *	@param[in]  x : number			取得するマスのX座標
-   *	@return			-1 : 失敗 それ以外 : マスステータス
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 直前の手より前のマスの状態を取得する
+   *
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
+   * @returns マスの状態（REVERSI_STS_*）。盤の外は -1
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getMasuStsOld(y: number, x: number): number {
     var ret: number = -1;
     if (
@@ -1126,17 +1090,14 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			指定座標に指定色を置けるかチェック
-   *	@fn         public getMasuStsEna(color : number,y : number,x : number) : number
-   *	@param[in]  color : number		コマ色
-   *	@param[in]  y : number			マスのY座標
-   *	@param[in]  x : number			マスのX座標
-   *	@return			1 : 成功 それ以外 : 失敗
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 指定した色がマスに置けるかを取得する
+   *
+   * @param color - 石の色（REVERSI_STS_BLACK か REVERSI_STS_WHITE）
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
+   * @returns 0: 置けない（盤の外も含む）、1: 置ける、2: 置けるマスのうち、裏返せる数が最も多い、3: 置くと相手がパスになる
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getMasuStsEna(color: number, y: number, x: number): number {
     var ret: number = 0;
     if (
@@ -1150,17 +1111,14 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			指定座標の獲得コマ数取得
-   *	@fn         public getMasuStsCnt(color : number,y : number,x : number) : number
-   *	@param[in]  color : number		コマ色
-   *	@param[in]  y : number			マスのY座標
-   *	@param[in]  x : number			マスのX座標
-   *	@return			-1 : 失敗 それ以外 : 獲得コマ数
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * マスに置いたときに裏返せる石の数を取得する
+   *
+   * @param color - 石の色（REVERSI_STS_BLACK か REVERSI_STS_WHITE）
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
+   * @returns 裏返せる石の数。盤の外は -1
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getMasuStsCnt(color: number, y: number, x: number): number {
     var ret: number = -1;
     if (
@@ -1174,15 +1132,12 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			指定色が現在置ける場所があるかチェック
-   *	@fn         public getColorEna(color : number) : number
-   *	@param[in]  color : number		コマ色
-   *	@return			0 : 成功 それ以外 : 失敗
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 指定した色が置けるマスがあるかを調べる
+   *
+   * @param color - 石の色（REVERSI_STS_BLACK か REVERSI_STS_WHITE）
+   * @returns 0: ある、-1: ない
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getColorEna(color: number): number {
     var ret: number = -1;
     for (var i = 0; i < this.mMasuCnt; i++) {
@@ -1196,14 +1151,11 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief		ゲーム終了かチェック
-   *	@fn				public getGameEndSts() : number
-   *	@return		0 : 続行 それ以外 : ゲーム終了
-   *	@author		Yuta Yoshinaga
-   *	@date			2020.07.25
+  /**
+   * 対局が終わったかを調べる
+   *
+   * @returns 0: 続いている、1: 終わった（どちらの色も置けない）
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getGameEndSts(): number {
     var ret: number = 1;
     if (this.getColorEna(ReversiConst.REVERSI_STS_BLACK) == 0) ret = 0;
@@ -1211,17 +1163,14 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			指定座標にコマを置く
-   *	@fn         public setMasuSts(color : number,y : number,x : number) : number
-   *	@param[in]  color : number		コマ色
-   *	@param[in]  y : number			マスのY座標
-   *	@param[in]  x : number			マスのX座標
-   *	@return			0 : 成功 それ以外 : 失敗
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 石を置き、はさんだ相手の石を裏返す
+   *
+   * @param color - 石の色（REVERSI_STS_BLACK か REVERSI_STS_WHITE）
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
+   * @returns 0: 置いた、-1: 置けないマス
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public setMasuSts(color: number, y: number, x: number): number {
     var ret: number = -1;
     if (this.getMasuStsEna(color, y, x) != 0) {
@@ -1242,17 +1191,14 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			指定座標にコマを強制的に置く
-   *	@fn         public setMasuStsForcibly(color : number,y : number,x : number) : number
-   *	@param[in]  color : number		コマ色
-   *	@param[in]  y : number			マスのY座標
-   *	@param[in]  x : number			マスのX座標
-   *	@return			0 : 成功 それ以外 : 失敗
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * ルールを確かめずに、マスの状態を書き換える。石は裏返さない
+   *
+   * @param color - 石の色（REVERSI_STS_BLACK か REVERSI_STS_WHITE）
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
+   * @returns 常に 0
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public setMasuStsForcibly(color: number, y: number, x: number): number {
     var ret = -1;
     ret = 0;
@@ -1261,15 +1207,12 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			マスの数変更
-   *	@fn         public setMasuCnt(cnt : number) : number
-   *	@param[in]  cnt : number		マスの数
-   *	@return			0 : 成功 それ以外 : 失敗
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 縦横のマス数を変える。数が変わったときは盤も最初に戻す
+   *
+   * @param cnt - 縦横のマス数
+   * @returns 0: 設定した、-1: 範囲外
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public setMasuCnt(cnt: number): number {
     var ret: number = -1;
     var chg: number = 0;
@@ -1284,16 +1227,13 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			ポイント座標取得
-   *	@fn         public getPoint(color : number,num : number) : ReversiPoint
-   *	@param[in]  color : number		コマ色
-   *	@param[in]  num : number		ポイント
-   *	@return			ポイント座標 null : 失敗
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 置けるマスの一覧から 1 つ取得する
+   *
+   * @param color - 石の色（REVERSI_STS_BLACK か REVERSI_STS_WHITE）
+   * @param num - 一覧の中の番号（0 から）
+   * @returns 座標。番号が範囲外なら null
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getPoint(color: number, num: number): ReversiPoint {
     var ret: ReversiPoint = null;
     if (this.isIndex(num, this.mMasuCnt * this.mMasuCnt)) {
@@ -1304,15 +1244,12 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			ポイント座標数取得
-   *	@fn         public getPointCnt(color : number) : number
-   *	@param[in]  color : number		コマ色
-   *	@return			ポイント座標数取得
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 置けるマスの数を取得する
+   *
+   * @param color - 石の色（REVERSI_STS_BLACK か REVERSI_STS_WHITE）
+   * @returns 置けるマスの数
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getPointCnt(color: number): number {
     var ret: number = 0;
     if (color == ReversiConst.REVERSI_STS_BLACK) ret = this.mMasuPointCntB;
@@ -1320,15 +1257,12 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			コマ数取得
-   *	@fn         public getBetCnt(color : number) : number
-   *	@param[in]  color : number		コマ色
-   *	@return			コマ数取得
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 盤にある石の数を取得する
+   *
+   * @param color - 石の色（REVERSI_STS_BLACK か REVERSI_STS_WHITE）
+   * @returns 石の数
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getBetCnt(color: number): number {
     var ret: number = 0;
     if (color == ReversiConst.REVERSI_STS_BLACK) ret = this.mMasuBetCntB;
@@ -1336,20 +1270,14 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			パス判定
-   *	@fn         public getPassEna(color : number,y : number,x : number) : number
-   *	@param[in]  color : number		コマ色
-   *	@param[in]  y : number			マスのY座標
-   *	@param[in]  x : number			マスのX座標
-   *	@return			パス判定
-   *					- 0 : NOT PASS
-   *					- 1 : PASS
+  /**
+   * マスに置くと相手がパスになるかを取得する
    *
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+   * @param color - 石の色（REVERSI_STS_BLACK か REVERSI_STS_WHITE）
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
+   * @returns 1: パスになる、0: ならない
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getPassEna(color: number, y: number, x: number): number {
     var ret: number = 0;
     if (
@@ -1363,15 +1291,12 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			履歴取得
-   *	@fn         public getHistory(num : number) : ReversiHistory
-   *	@param[in]  num : number	ポイント
-   *	@return			履歴 null : 失敗
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 手の履歴から 1 手を取得する
+   *
+   * @param num - 何手目か（0 から）
+   * @returns 手の履歴。番号が範囲外なら null
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getHistory(num: number): ReversiHistory {
     var ret: ReversiHistory = null;
     if (this.isIndex(num, this.mMasuCnt * this.mMasuCnt)) {
@@ -1380,31 +1305,25 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief		履歴数取得
-   *	@fn				public getHistoryCnt() : number
-   *	@return		履歴数
-   *	@author		Yuta Yoshinaga
-   *	@date			2020.07.25
+  /**
+   * 履歴にある手の数を取得する
+   *
+   * @returns 手の数
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getHistoryCnt(): number {
     var ret: number = 0;
     ret = this.mMasuHistCur;
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			ポイント座標解析取得
-   *	@fn         public getPointAnz(color : number,y : number,x : number) : ReversiAnz
-   *	@param[in]  color : number		コマ色
-   *	@param[in]  y : number			マスのY座標
-   *	@param[in]  x : number			マスのX座標
-   *	@return			ポイント座標解析 null : 失敗
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * マスに置いた場合の解析結果を取得する
+   *
+   * @param color - 石の色（REVERSI_STS_BLACK か REVERSI_STS_WHITE）
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
+   * @returns 解析結果。盤の外は null
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getPointAnz(color: number, y: number, x: number): ReversiAnz {
     var ret: ReversiAnz = null;
     if (
@@ -1418,17 +1337,14 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			角の隣に置いても角を取られないマス検索
-   *	@fn         public checkEdge(color : number,y : number,x : number) : number
-   *	@param[in]  color : number		色
-   *	@param[in]  y : number			Y座標
-   *	@param[in]  x : number			X座標
-   *	@return			0 : 取られる それ以外 : 取られない
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 角の隣のマスに置いても、角を取られないかを調べる
+   *
+   * @param color - 石の色（REVERSI_STS_BLACK か REVERSI_STS_WHITE）
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
+   * @returns 1: 取られない、0: 取られるおそれがある
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public checkEdge(color: number, y: number, x: number): number {
     var style: number = 0;
     var flg1: number = 0;
@@ -1656,16 +1572,13 @@ class Reversi {
     return style;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			指定座標が角か取得
-   *	@fn         public getEdgeSideZero(y : number,x : number) : number
-   *	@param[in]  y : number			Y座標
-   *	@param[in]  x : number			X座標
-   *	@return			0 : 成功 それ以外 : 失敗
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 指定したマスが角かを調べる
+   *
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
+   * @returns 0: 当てはまる、-1: 当てはまらない
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getEdgeSideZero(y: number, x: number): number {
     var ret: number = -1;
     if (
@@ -1679,16 +1592,13 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			指定座標が角の一つ手前か取得
-   *	@fn         public getEdgeSideOne(y : number,x : number) : number
-   *	@param[in]  y : number			Y座標
-   *	@param[in]  x : number			X座標
-   *	@return			0 : 成功 それ以外 : 失敗
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 指定したマスが角の隣かを調べる
+   *
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
+   * @returns 0: 当てはまる、-1: 当てはまらない
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getEdgeSideOne(y: number, x: number): number {
     var ret: number = -1;
     if (
@@ -1710,16 +1620,13 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			指定座標が角の二つ手前か取得
-   *	@fn         public getEdgeSideTwo(y : number,x : number) : number
-   *	@param[in]  y : number			Y座標
-   *	@param[in]  x : number			X座標
-   *	@return			0 : 成功 それ以外 : 失敗
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 指定したマスが角から 2 つ離れたマスかを調べる
+   *
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
+   * @returns 0: 当てはまる、-1: 当てはまらない
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getEdgeSideTwo(y: number, x: number): number {
     var ret: number = -1;
     if (
@@ -1741,16 +1648,13 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			指定座標が角の三つ以上手前か取得
-   *	@fn         public getEdgeSideThree(y : number,x : number) : number
-   *	@param[in]  y : number			Y座標
-   *	@param[in]  x : number			X座標
-   *	@return			0 : 成功 それ以外 : 失敗
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 指定したマスが辺の上で、どの角からも 3 つ以上離れたマスかを調べる
+   *
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
+   * @returns 0: 当てはまる、-1: 当てはまらない
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public getEdgeSideThree(y: number, x: number): number {
     var ret: number = -1;
     if (
@@ -1764,15 +1668,11 @@ class Reversi {
     return ret;
   }
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			セッター
-   *	@fn         public setSession(session: any): void
-   *	@param[in]  session: any
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * セッションに保存した値から盤を復元する
+   *
+   * @param session - 保存した Reversi の値
    */
-  ////////////////////////////////////////////////////////////////////////////////
   public setSession(session: any): void {
     this.mMasuSts = session.mMasuSts;
     this.mMasuStsOld = session.mMasuStsOld;

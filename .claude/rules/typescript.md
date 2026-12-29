@@ -3,7 +3,8 @@ globs: ["src/**/*.ts", "test/**/*.js"]
 ---
 # TypeScript Development Rules
 
-- Keep the existing `namespace`, `require`, and `module.exports` style unless the task explicitly changes it.
+- Keep the existing `import X = require(...)` and `export = X` style unless the task explicitly changes it.
+- Write TSDoc comments (`/** */`, `@param name - text`, `@returns`) on classes, methods and properties, and run `npm run docs`.
 - Run `npm run lint` and `npm run typecheck` and resolve findings.
 - Follow TDD: write a failing test, make it pass, then refactor.
 - Tests use the built `dist/` files; run `npm run build` before tests and keep `dist/` in sync with `src/` using `npm run dist:check`.

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "ReversiNodejs",
+  "entryPoints": ["index.ts"],
+  "tsconfig": "tsconfig.json",
+  "readme": "../README.md",
+  "out": "../_site",
+  "lang": "ja",
+  "excludePrivate": false,
+  "visibilityFilters": { "protected": true, "private": true, "inherited": true },
+  "packagesRequiringDocumentation": ["reversinodejs"],
+  "validation": { "notExported": true, "invalidLink": true, "notDocumented": true },
+  "requiredToBeDocumented": ["Class", "Interface", "Method", "Property", "Variable"],
+  "treatWarningsAsErrors": true,
+  "treatValidationWarningsAsErrors": true
+}

@@ -1,53 +1,37 @@
-////////////////////////////////////////////////////////////////////////////////
-/**	@file       ReversiPlayInterface.ts
- *	@brief			リバーシインターフェースファイル
- *	@author			Yuta Yoshinaga
- *	@date       2020.07.25
- *	$Version:   $
- *	$Revision:  $
+/*
+ * ReversiPlayInterface.ts
+ * リバーシインターフェースファイル
+ * Author: Yuta Yoshinaga
+ * Date: 2020.07.25
  *
- * (c) 2020 Yuta Yoshinaga.
+ * Copyright (c) 2020 Yuta Yoshinaga.
  *
- * - 本ソフトウェアの一部又は全てを無断で複写複製（コピー）することは、
- *   著作権侵害にあたりますので、これを禁止します。
- * - 本製品の使用に起因する侵害または特許権その他権利の侵害に関しては
- *   当方は一切その責任を負いません。
+ * This software is released under the MIT License. See LICENSE.
  */
-////////////////////////////////////////////////////////////////////////////////
 
 import FuncsJson = require("./FuncsJson");
 
-////////////////////////////////////////////////////////////////////////////////
-/**	@class		ReversiPlayInterface
- *	@brief		リバーシインターフェースファイル
- */
-////////////////////////////////////////////////////////////////////////////////
+/** ページへの指示を作るインターフェース */
 export interface ReversiPlayInterface {
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			メッセージ表示
-   *	@fn				  viewMsgDlg(title: string, msg: string): void
-   *	@param[in]  title: string	タイトル
-   *	@param[in]  msg: string		メッセージ
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date			  2020.07.25
+  /**
+   * メッセージを表示する指示を作る
+   *
+   * @param title - タイトル
+   * @param msg - 本文
+   * @returns ViewMsgDlg を呼び出すページへの指示
    */
-  ////////////////////////////////////////////////////////////////////////////////
   viewMsgDlg(title: string, msg: string): FuncsJson;
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			描画コールバック
-   *	@fn				  drawSingle(y : number, x : number, sts : number, bk : number, text : string): void
-   *	@param[in]	y : number		Y座標
-   *	@param[in]	x : number		X座標
-   *	@param[in]	sts : number	ステータス
-   *	@param[in]	bk : number		背景種類
-   *	@param[in]	text : string	表示テキスト
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date			  2020.07.25
+  /**
+   * 1 マスを描く指示を作る
+   *
+   * @param y - マスの Y 座標
+   * @param x - マスの X 座標
+   * @param sts - マスの状態（REVERSI_STS_*）
+   * @param bk - マスの背景。{@link Reversi.getMasuStsEna} の値
+   * @param text - マスに表示する、裏返せる石の数
+   * @returns DrawSingle を呼び出すページへの指示
    */
-  ////////////////////////////////////////////////////////////////////////////////
   drawSingle(
     y: number,
     x: number,
@@ -56,38 +40,37 @@ export interface ReversiPlayInterface {
     text: string
   ): FuncsJson;
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			現在の色コールバック
-   *	@fn				  curColMsg(text : string): void
-   *	@param[in]  text : string	表示テキスト
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date       2020.07.25
+  /**
+   * 手番の表示を変える指示を作る
+   *
+   * @param text - 手番の文。空文字なら消す
+   * @returns CurColMsg を呼び出すページへの指示
    */
-  ////////////////////////////////////////////////////////////////////////////////
   curColMsg(text: string): FuncsJson;
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			現在のステータスコールバック
-   *	@fn				  curStsMsg(text : string): void
-   *	@param[in]  text : string	表示テキスト
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date	      2020.07.25
+  /**
+   * 石の数の表示を変える指示を作る
+   *
+   * @param text - 石の数の文。空文字なら消す
+   * @returns CurStsMsg を呼び出すページへの指示
    */
-  ////////////////////////////////////////////////////////////////////////////////
   curStsMsg(text: string): FuncsJson;
 
+  /**
+   * 対局の結果を伝える指示を作る
+   *
+   * @param winner - 勝った色（REVERSI_STS_*）。引き分けは 0
+   * @param player - CPU 対戦での人の色。二人対戦では 0
+   * @param level - CPU の強さ（DEF_TYPE_*）。二人対戦では 0
+   * @returns GameResult を呼び出すページへの指示
+   */
   gameResult(winner: number, player: number, level: number): FuncsJson;
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief			現在のステータスコールバック
-   *	@fn				  wait(time : number): void
-   *	@param[in]  time : number	ウェイト時間(msec)
-   *	@return			ありません
-   *	@author			Yuta Yoshinaga
-   *	@date	      2020.07.25
+  /**
+   * 次の指示まで待たせる指示を作る
+   *
+   * @param time - 待ち時間（ミリ秒）
+   * @returns Wait を呼び出すページへの指示
    */
-  ////////////////////////////////////////////////////////////////////////////////
   wait(time: number): FuncsJson;
 }

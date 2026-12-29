@@ -1,41 +1,30 @@
-////////////////////////////////////////////////////////////////////////////////
-/**	@file       FuncsJson.ts
- *	@brief			ファンクションJSONクラス実装ファイル
- *	@author			Yuta Yoshinaga
- *	@date       2020.07.25
- *	$Version:   $
- *	$Revision:  $
+/*
+ * FuncsJson.ts
+ * ファンクションJSONクラス実装ファイル
+ * Author: Yuta Yoshinaga
+ * Date: 2020.07.25
  *
- * (c) 2020 Yuta Yoshinaga.
+ * Copyright (c) 2020 Yuta Yoshinaga.
  *
- * - 本ソフトウェアの一部又は全てを無断で複写複製（コピー）することは、
- *   著作権侵害にあたりますので、これを禁止します。
- * - 本製品の使用に起因する侵害または特許権その他権利の侵害に関しては
- *   当方は一切その責任を負いません。
+ * This software is released under the MIT License. See LICENSE.
  */
-////////////////////////////////////////////////////////////////////////////////
 
-////////////////////////////////////////////////////////////////////////////////
-/**	@class		FuncsJson
- *	@brief		ファンクションJSONクラス
- */
-////////////////////////////////////////////////////////////////////////////////
+/** ページへの指示 1 件。ページの関数名と引数 */
 class FuncsJson {
+  /** ページの関数名 */
   public Function: string;
+  /** 1 番目の引数 */
   public Param1: string;
+  /** 2 番目の引数 */
   public Param2: string;
+  /** 3 番目の引数 */
   public Param3: string;
+  /** 4 番目の引数 */
   public Param4: string;
+  /** 5 番目の引数 */
   public Param5: string;
 
-  ////////////////////////////////////////////////////////////////////////////////
-  /**	@brief    コンストラクタ
-   *	@fn				public constructor()
-   *	@return   ありません
-   *	@author   Yuta Yoshinaga
-   *	@date			2020.07.25
-   */
-  ////////////////////////////////////////////////////////////////////////////////
+  /** 空の指示を作る */
   public constructor() {
     this.Function = '';
     this.Param1 = '';
