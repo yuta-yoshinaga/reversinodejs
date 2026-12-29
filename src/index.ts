@@ -10,12 +10,12 @@ app.set("trust proxy", 1);
 // MemoryStore sessions are cleared on restart, so a generated secret is safe when SESSION_SECRET is unset.
 const sessionSecret = process.env.SESSION_SECRET || nodeCrypto.randomBytes(32).toString("hex");
 
-const ReversiPlay = require("./ReversiPlay");
-const ReversiSetting = require("./ReversiSetting");
-const CallbacksJson = require("./CallbacksJson");
-const ReversiPlayDelegate = require("./ReversiPlayDelegate");
-const ReversiPlayInterfaceImpl = require("./ReversiPlayInterfaceImpl");
-const ResJson = require("./ResJson");
+import ReversiPlay = require("./ReversiPlay");
+import ReversiSetting = require("./ReversiSetting");
+import CallbacksJson = require("./CallbacksJson");
+import ReversiPlayDelegate = require("./ReversiPlayDelegate");
+import ReversiPlayInterfaceImpl = require("./ReversiPlayInterfaceImpl");
+import ResJson = require("./ResJson");
 
 const sess = {
   secret: sessionSecret,
@@ -70,7 +70,7 @@ app.post("/FrontController", (req, res) => {
     res.status(409).json({ Auth: "", Callbacks: { Funcs: [] } });
     return;
   }
-  let rvPlay : typeof ReversiPlay = new ReversiPlay();
+  let rvPlay : ReversiPlay = new ReversiPlay();
   if (req.session.rvPlay == null || req.session.rvPlay == undefined) {
     console.log("session init!");
   }else{
@@ -81,7 +81,7 @@ app.post("/FrontController", (req, res) => {
   let resJson = new ResJson();
   if (body.func == "setSetting") {
     let para = JSON.parse(body.para);
-    let reversiSetting : typeof ReversiSetting = new ReversiSetting();
+    let reversiSetting : ReversiSetting = new ReversiSetting();
     reversiSetting.mMode = para.Mode;
     reversiSetting.mType = para.Type;
     reversiSetting.mPlayer = para.Player;

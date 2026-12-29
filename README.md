@@ -47,6 +47,8 @@ npm start
 | `dist/` | `src/` をコンパイルしたもの。サーバーはこれを実行します |
 | `public/` | 画面（HTML、CSS、jQuery）。[reversigo](https://github.com/yuta-yoshinaga/reversigo) と共通で、直すときは reversigo 側を直します |
 
+クラスの説明は [API ドキュメント](https://yuta-yoshinaga.github.io/reversinodejs/) で読めます。`develop` にマージするたびに更新されます。
+
 ## ほかの言語の版
 
 同じリバーシを、ほかの言語でも作っています。
@@ -61,6 +63,7 @@ npm start
 | `npm test` | テスト |
 | `npm run lint` | 静的解析 |
 | `npm run typecheck` | 型の検査 |
+| `npm run docs` | API ドキュメントを `_site/` に作る。先に `npm ci --prefix typedoc` を実行します |
 
 ほかのコマンドと開発の決まりは [CLAUDE.md](CLAUDE.md) にあります。変更は `develop` 向けの Pull Request で送ってください。
 
