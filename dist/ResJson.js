@@ -1,12 +1,15 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
 var ResJsonWrap;
 (function (ResJsonWrap) {
-    var CallbacksJson = require("./CallbacksJson");
-    module.exports = (function () {
-        function ResJson() {
+    const CallbacksJson = require("./CallbacksJson");
+    module.exports = class ResJson {
+        Auth;
+        Callbacks;
+        constructor() {
             this.Auth = "";
             this.Callbacks = null;
         }
-        return ResJson;
-    }());
+    };
 })(ResJsonWrap || (ResJsonWrap = {}));
 //# sourceMappingURL=ResJson.js.map

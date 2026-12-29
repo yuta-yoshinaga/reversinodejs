@@ -1,3 +1,5 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
 var ReversiPlayWrap;
 (function (ReversiPlayWrap) {
     var LC_MSG_DRAW = 0;
@@ -15,20 +17,26 @@ var ReversiPlayWrap;
     var LC_MSG_CUR_STS_ERASE = 12;
     var LC_MSG_MSG_DLG = 13;
     var LC_MSG_DRAW_ALL_RESET = 14;
-    var ReversiAnz = require("./ReversiAnz");
-    var ReversiPoint = require("./ReversiPoint");
-    var ReversiConst = require("./ReversiConst");
-    var Reversi = require("./Reversi");
-    var ReversiSetting = require("./ReversiSetting");
-    var ReversiPlayDelegate = require("./ReversiPlayDelegate");
-    var CallbacksJson = require("./CallbacksJson");
-    module.exports = (function () {
-        function ReversiPlay() {
-            this.mCurColor = 0;
-            this.mPassEnaB = 0;
-            this.mPassEnaW = 0;
-            this.mGameEndSts = 0;
-            this.mPlayLock = 0;
+    const ReversiAnz = require("./ReversiAnz");
+    const ReversiPoint = require("./ReversiPoint");
+    const ReversiConst = require("./ReversiConst");
+    const Reversi = require("./Reversi");
+    const ReversiSetting = require("./ReversiSetting");
+    const ReversiPlayDelegate = require("./ReversiPlayDelegate");
+    const CallbacksJson = require("./CallbacksJson");
+    module.exports = class ReversiPlay {
+        mReversi;
+        mSetting;
+        mCurColor = 0;
+        mCpu;
+        mEdge;
+        mPassEnaB = 0;
+        mPassEnaW = 0;
+        mGameEndSts = 0;
+        mPlayLock = 0;
+        mDelegate;
+        mCallbacks;
+        constructor() {
             this.mReversi = new Reversi(ReversiConst.DEF_MASU_CNT_MAX_VAL, ReversiConst.DEF_MASU_CNT_MAX_VAL);
             this.mSetting = new ReversiSetting();
             this.mCpu = new Array();
@@ -42,7 +50,7 @@ var ReversiPlayWrap;
             this.mCallbacks = null;
             this.reset();
         }
-        ReversiPlay.prototype.reversiPlay = function (y, x) {
+        reversiPlay(y, x) {
             var update = 0;
             var cpuEna = 0;
             var tmpCol = this.mCurColor;
@@ -127,8 +135,8 @@ var ReversiPlayWrap;
             else {
                 this.mPlayLock = 0;
             }
-        };
-        ReversiPlay.prototype.reversiPlaySub = function (cpuEna, tmpCol) {
+        }
+        reversiPlaySub(cpuEna, tmpCol) {
             var ret;
             for (;;) {
                 ret = this.reversiPlayCpu(tmpCol, cpuEna);
@@ -147,8 +155,8 @@ var ReversiPlayWrap;
                 if (cpuEna == 0)
                     break;
             }
-        };
-        ReversiPlay.prototype.reversiPlayEnd = function () {
+        }
+        reversiPlayEnd() {
             if (this.mGameEndSts == 0) {
                 this.mGameEndSts = 1;
                 var waitTime = this.gameEndAnimExec();
@@ -200,8 +208,8 @@ var ReversiPlayWrap;
                     this.execMessage(LC_MSG_CUR_STS, null);
                 }
             }
-        };
-        ReversiPlay.prototype.reversiPlayPass = function (color) {
+        }
+        reversiPlayPass(color) {
             if (this.mSetting.mMode == ReversiConst.DEF_MODE_ONE) {
                 if (color == this.mCurColor)
                     this.viewMsgDlg("", "あなたはパスです。");
@@ -214,8 +222,8 @@ var ReversiPlayWrap;
                 else
                     this.viewMsgDlg("", "プレイヤー2はパスです。");
             }
-        };
-        ReversiPlay.prototype.reversiPlayCpu = function (color, cpuEna) {
+        }
+        reversiPlayCpu(color, cpuEna) {
             var update = 0;
             var setY;
             var setX;
@@ -467,8 +475,8 @@ var ReversiPlayWrap;
                 }
             }
             return update;
-        };
-        ReversiPlay.prototype.drawUpdate = function (assist) {
+        }
+        drawUpdate(assist) {
             if (assist == ReversiConst.DEF_ASSIST_ON) {
                 for (var i = 0; i < this.mSetting.mMasuCnt; i++) {
                     for (var j = 0; j < this.mSetting.mMasuCnt; j++) {
@@ -487,8 +495,8 @@ var ReversiPlayWrap;
             }
             this.execMessage(LC_MSG_CUR_COL, null);
             this.execMessage(LC_MSG_CUR_STS, null);
-        };
-        ReversiPlay.prototype.drawUpdateForcibly = function (assist) {
+        }
+        drawUpdateForcibly(assist) {
             this.execMessage(LC_MSG_DRAW_ALL, null);
             if (assist == ReversiConst.DEF_ASSIST_ON) {
                 this.execMessage(LC_MSG_DRAW_INFO_ALL, null);
@@ -498,8 +506,8 @@ var ReversiPlayWrap;
             }
             this.execMessage(LC_MSG_CUR_COL, null);
             this.execMessage(LC_MSG_CUR_STS, null);
-        };
-        ReversiPlay.prototype.reset = function () {
+        }
+        reset() {
             this.mPassEnaB = 0;
             this.mPassEnaW = 0;
             if (this.mSetting.mGameSpd == ReversiConst.DEF_GAME_SPD_FAST) {
@@ -534,8 +542,8 @@ var ReversiPlayWrap;
             this.mGameEndSts = 0;
             this.drawUpdateForcibly(this.mSetting.mAssist);
             this.execMessage(LC_MSG_DRAW_END, null);
-        };
-        ReversiPlay.prototype.gameEndAnimExec = function () {
+        }
+        gameEndAnimExec() {
             var bCnt, wCnt, offsetCnt = 2;
             var ret = 0;
             if (this.mSetting.mEndAnim == ReversiConst.DEF_END_ANIM_ON) {
@@ -585,52 +593,52 @@ var ReversiPlayWrap;
                 ret = this.mSetting.mEndInterVal;
             }
             return ret;
-        };
-        ReversiPlay.prototype.sendDrawMsg = function (y, x) {
+        }
+        sendDrawMsg(y, x) {
             var mTmpPoint = new ReversiPoint();
             mTmpPoint.y = y;
             mTmpPoint.x = x;
             this.execMessage(LC_MSG_DRAW, mTmpPoint);
-        };
-        ReversiPlay.prototype.sendDrawInfoMsg = function (y, x) {
+        }
+        sendDrawInfoMsg(y, x) {
             var mTmpPoint = new ReversiPoint();
             mTmpPoint.y = y;
             mTmpPoint.x = x;
             this.execMessage(LC_MSG_DRAW_INFO, mTmpPoint);
-        };
-        ReversiPlay.prototype.viewMsgDlg = function (title, msg) {
+        }
+        viewMsgDlg(title, msg) {
             if (this.mDelegate != null && this.mCallbacks != null) {
                 this.mCallbacks.Funcs.push(this.mDelegate.viewMsgDlg(title, msg));
             }
-        };
-        ReversiPlay.prototype.drawSingle = function (y, x, sts, bk, text) {
+        }
+        drawSingle(y, x, sts, bk, text) {
             if (this.mDelegate != null && this.mCallbacks != null) {
                 if (text == "0")
                     text = "";
                 this.mCallbacks.Funcs.push(this.mDelegate.drawSingle(y, x, sts, bk, text));
             }
-        };
-        ReversiPlay.prototype.curColMsg = function (text) {
+        }
+        curColMsg(text) {
             if (this.mDelegate != null && this.mCallbacks != null) {
                 this.mCallbacks.Funcs.push(this.mDelegate.curColMsg(text));
             }
-        };
-        ReversiPlay.prototype.curStsMsg = function (text) {
+        }
+        curStsMsg(text) {
             if (this.mDelegate != null && this.mCallbacks != null) {
                 this.mCallbacks.Funcs.push(this.mDelegate.curStsMsg(text));
             }
-        };
-        ReversiPlay.prototype.gameResult = function (winner, player, level) {
+        }
+        gameResult(winner, player, level) {
             if (this.mDelegate != null && this.mCallbacks != null) {
                 this.mCallbacks.Funcs.push(this.mDelegate.gameResult(winner, player, level));
             }
-        };
-        ReversiPlay.prototype.wait = function (time) {
+        }
+        wait(time) {
             if (this.mDelegate != null && this.mCallbacks != null) {
                 this.mCallbacks.Funcs.push(this.mDelegate.wait(time));
             }
-        };
-        ReversiPlay.prototype.execMessage = function (what, obj) {
+        }
+        execMessage(what, obj) {
             var dMode, dBack, dCnt, exec = 0;
             if (what == LC_MSG_DRAW) {
                 var msgPoint = obj;
@@ -726,26 +734,26 @@ var ReversiPlayWrap;
             }
             else if (what == LC_MSG_DRAW_ALL_RESET) {
             }
-        };
-        ReversiPlay.prototype.setSetting = function (mSetting) {
+        }
+        setSetting(mSetting) {
             this.mSetting = mSetting;
-        };
-        ReversiPlay.prototype.getetSetting = function () {
+        }
+        getetSetting() {
             return this.mSetting;
-        };
-        ReversiPlay.prototype.setmDelegate = function (mDelegate) {
+        }
+        setmDelegate(mDelegate) {
             this.mDelegate = mDelegate;
-        };
-        ReversiPlay.prototype.getmDelegate = function () {
+        }
+        getmDelegate() {
             return this.mDelegate;
-        };
-        ReversiPlay.prototype.setmCallbacks = function (mCallbacks) {
+        }
+        setmCallbacks(mCallbacks) {
             this.mCallbacks = mCallbacks;
-        };
-        ReversiPlay.prototype.getmCallbacks = function () {
+        }
+        getmCallbacks() {
             return this.mCallbacks;
-        };
-        ReversiPlay.prototype.setSession = function (session) {
+        }
+        setSession(session) {
             this.mReversi.setSession(session.mReversi);
             this.mSetting = session.mSetting;
             this.mCurColor = session.mCurColor;
@@ -757,8 +765,7 @@ var ReversiPlayWrap;
             this.mPlayLock = session.mPlayLock;
             this.mDelegate = session.mDelegate;
             this.mCallbacks = session.mCallbacks;
-        };
-        return ReversiPlay;
-    }());
+        }
+    };
 })(ReversiPlayWrap || (ReversiPlayWrap = {}));
 //# sourceMappingURL=ReversiPlay.js.map
