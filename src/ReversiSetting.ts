@@ -15,42 +15,42 @@
  */
 ////////////////////////////////////////////////////////////////////////////////
 
-namespace ReversiSettingWrap {
-  const ReversiConst = require("./ReversiConst");
+import ReversiConst = require("./ReversiConst");
+
+////////////////////////////////////////////////////////////////////////////////
+/**	@class		ReversiSetting
+ *	@brief		リバーシ設定クラス
+ */
+////////////////////////////////////////////////////////////////////////////////
+class ReversiSetting {
+  public mMode: number = ReversiConst.DEF_MODE_ONE; //!< 現在のモード
+  public mType: number = ReversiConst.DEF_TYPE_HARD; //!< 現在のタイプ
+  public mPlayer: number = ReversiConst.REVERSI_STS_BLACK; //!< プレイヤーの色
+  public mAssist: number = ReversiConst.DEF_ASSIST_ON; //!< アシスト
+  public mGameSpd: number = ReversiConst.DEF_GAME_SPD_MID; //!< ゲームスピード
+  public mEndAnim: number = ReversiConst.DEF_END_ANIM_ON; //!< ゲーム終了アニメーション
+  public mMasuCntMenu: number = ReversiConst.DEF_MASU_CNT_8; //!< マスの数
+  public mMasuCnt: number = ReversiConst.DEF_MASU_CNT_8_VAL; //!< マスの数
+
+  public mPlayCpuInterVal: number = ReversiConst.DEF_GAME_SPD_MID_VAL2; //!< CPU対戦時のインターバル(msec)
+  public mPlayDrawInterVal: number = ReversiConst.DEF_GAME_SPD_MID_VAL; //!< 描画のインターバル(msec)
+  public mEndDrawInterVal: number = 100; //!< 終了アニメーション描画のインターバル(msec)
+  public mEndInterVal: number = 500; //!< 終了アニメーションのインターバル(msec)
+  public mTheme: string = "Cerulean"; //!< テーマ名
+  public mPlayerColor1: string = "#000000"; //!< プレイヤー1の色
+  public mPlayerColor2: string = "#FFFFFF"; //!< プレイヤー2の色
+  public mBackGroundColor: string = "#00FF00"; //!< 背景の色
+  public mBorderColor: string = "#000000"; //!< 枠線の色
 
   ////////////////////////////////////////////////////////////////////////////////
-  /**	@class		ReversiSetting
-   *	@brief		リバーシ設定クラス
+  /**	@brief		コンストラクタ
+   *	@fn				public constructor()
+   *	@return		ありません
+   *	@author		Yuta Yoshinaga
+   *	@date			2020.07.25
    */
   ////////////////////////////////////////////////////////////////////////////////
-  module.exports = class ReversiSetting {
-    public mMode: number = ReversiConst.DEF_MODE_ONE; //!< 現在のモード
-    public mType: number = ReversiConst.DEF_TYPE_HARD; //!< 現在のタイプ
-    public mPlayer: number = ReversiConst.REVERSI_STS_BLACK; //!< プレイヤーの色
-    public mAssist: number = ReversiConst.DEF_ASSIST_ON; //!< アシスト
-    public mGameSpd: number = ReversiConst.DEF_GAME_SPD_MID; //!< ゲームスピード
-    public mEndAnim: number = ReversiConst.DEF_END_ANIM_ON; //!< ゲーム終了アニメーション
-    public mMasuCntMenu: number = ReversiConst.DEF_MASU_CNT_8; //!< マスの数
-    public mMasuCnt: number = ReversiConst.DEF_MASU_CNT_8_VAL; //!< マスの数
-
-    public mPlayCpuInterVal: number = ReversiConst.DEF_GAME_SPD_MID_VAL2; //!< CPU対戦時のインターバル(msec)
-    public mPlayDrawInterVal: number = ReversiConst.DEF_GAME_SPD_MID_VAL; //!< 描画のインターバル(msec)
-    public mEndDrawInterVal: number = 100; //!< 終了アニメーション描画のインターバル(msec)
-    public mEndInterVal: number = 500; //!< 終了アニメーションのインターバル(msec)
-    public mTheme: string = "Cerulean"; //!< テーマ名
-    public mPlayerColor1: string = "#000000"; //!< プレイヤー1の色
-    public mPlayerColor2: string = "#FFFFFF"; //!< プレイヤー2の色
-    public mBackGroundColor: string = "#00FF00"; //!< 背景の色
-    public mBorderColor: string = "#000000"; //!< 枠線の色
-
-    ////////////////////////////////////////////////////////////////////////////////
-    /**	@brief		コンストラクタ
-     *	@fn				public constructor()
-     *	@return		ありません
-     *	@author		Yuta Yoshinaga
-     *	@date			2020.07.25
-     */
-    ////////////////////////////////////////////////////////////////////////////////
-    public constructor() {}
-  }
+  public constructor() {}
 }
+
+export = ReversiSetting;

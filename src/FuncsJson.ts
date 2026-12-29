@@ -20,7 +20,7 @@
  *	@brief		ファンクションJSONクラス
  */
 ////////////////////////////////////////////////////////////////////////////////
-module.exports = class FuncsJson {
+class FuncsJson {
   public Function: string;
   public Param1: string;
   public Param2: string;
@@ -44,4 +44,6 @@ module.exports = class FuncsJson {
     this.Param4 = '';
     this.Param5 = '';
   }
-};
+}
+
+export = FuncsJson;

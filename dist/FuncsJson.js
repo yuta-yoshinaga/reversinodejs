@@ -1,6 +1,5 @@
 "use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-module.exports = class FuncsJson {
+class FuncsJson {
     Function;
     Param1;
     Param2;
@@ -15,5 +14,5 @@ module.exports = class FuncsJson {
         this.Param4 = '';
         this.Param5 = '';
     }
-};
-//# sourceMappingURL=FuncsJson.js.map
+}
+module.exports = FuncsJson;

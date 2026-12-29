@@ -15,29 +15,29 @@
  */
 ////////////////////////////////////////////////////////////////////////////////
 
-namespace ResJsonWrap {
-  const CallbacksJson = require("./CallbacksJson");
+import CallbacksJson = require("./CallbacksJson");
+
+////////////////////////////////////////////////////////////////////////////////
+/**	@class		ResJson
+ *	@brief		レスポンスJSONクラス実装ファイル
+ */
+////////////////////////////////////////////////////////////////////////////////
+class ResJson {
+  public Auth: string;
+  public Callbacks: CallbacksJson;
 
   ////////////////////////////////////////////////////////////////////////////////
-  /**	@class		ResJson
-   *	@brief		レスポンスJSONクラス実装ファイル
+  /**	@brief    コンストラクタ
+   *	@fn				public constructor()
+   *	@return   ありません
+   *	@author   Yuta Yoshinaga
+   *	@date			2020.07.25
    */
   ////////////////////////////////////////////////////////////////////////////////
-  module.exports = class ResJson {
-    public Auth: string;
-    public Callbacks: typeof CallbacksJson;
-
-    ////////////////////////////////////////////////////////////////////////////////
-    /**	@brief    コンストラクタ
-     *	@fn				public constructor()
-     *	@return   ありません
-     *	@author   Yuta Yoshinaga
-     *	@date			2020.07.25
-     */
-    ////////////////////////////////////////////////////////////////////////////////
-    public constructor() {
-      this.Auth = "";
-      this.Callbacks = null;
-    }
+  public constructor() {
+    this.Auth = "";
+    this.Callbacks = null;
   }
 }
+
+export = ResJson;

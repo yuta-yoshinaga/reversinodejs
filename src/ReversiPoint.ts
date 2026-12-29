@@ -20,7 +20,7 @@
  *	@brief		リバーシポイントクラス
  */
 ////////////////////////////////////////////////////////////////////////////////
-module.exports = class ReversiPoint {
+class ReversiPoint {
   public x: number;
   public y: number;
 
@@ -36,4 +36,6 @@ module.exports = class ReversiPoint {
     this.x = 0;
     this.y = 0;
   }
-};
+}
+
+export = ReversiPoint;

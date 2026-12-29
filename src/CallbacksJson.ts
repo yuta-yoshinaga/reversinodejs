@@ -15,27 +15,27 @@
  */
 ////////////////////////////////////////////////////////////////////////////////
 
-namespace CallbacksJsonWrap {
-  const FuncsJson = require("./FuncsJson");
+import FuncsJson = require("./FuncsJson");
+
+////////////////////////////////////////////////////////////////////////////////
+/**	@class		CallbacksJson
+ *	@brief		コールバックJSONクラス実装ファイル
+ */
+////////////////////////////////////////////////////////////////////////////////
+class CallbacksJson {
+  public Funcs: FuncsJson[];
 
   ////////////////////////////////////////////////////////////////////////////////
-  /**	@class		CallbacksJson
-   *	@brief		コールバックJSONクラス実装ファイル
+  /**	@brief    コンストラクタ
+   *	@fn				public constructor()
+   *	@return   ありません
+   *	@author   Yuta Yoshinaga
+   *	@date			2020.07.25
    */
   ////////////////////////////////////////////////////////////////////////////////
-  module.exports = class CallbacksJson {
-    public Funcs: typeof FuncsJson[];
-
-    ////////////////////////////////////////////////////////////////////////////////
-    /**	@brief    コンストラクタ
-     *	@fn				public constructor()
-     *	@return   ありません
-     *	@author   Yuta Yoshinaga
-     *	@date			2020.07.25
-     */
-    ////////////////////////////////////////////////////////////////////////////////
-    public constructor() {
-      this.Funcs = new Array();
-    }
+  public constructor() {
+    this.Funcs = new Array();
   }
 }
+
+export = CallbacksJson;

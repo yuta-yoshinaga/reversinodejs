@@ -20,7 +20,7 @@
  *	@brief		リバーシ解析クラス
  */
 ////////////////////////////////////////////////////////////////////////////////
-module.exports = class ReversiAnz {
+class ReversiAnz {
   public min: number; //!< 最小値
   public max: number; //!< 最大値
   public avg: number; //!< 平均
@@ -116,4 +116,6 @@ module.exports = class ReversiAnz {
     this.badPoint = session.badPoint;
     this.goodPoint = session.goodPoint;
   }
-};
+}
+
+export = ReversiAnz;

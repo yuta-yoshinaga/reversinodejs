@@ -15,7 +15,7 @@
  */
 ////////////////////////////////////////////////////////////////////////////////
 
-const FuncsJson = require("./FuncsJson");
+import FuncsJson = require("./FuncsJson");
 
 ////////////////////////////////////////////////////////////////////////////////
 /**	@class		ReversiPlayInterface
@@ -33,7 +33,7 @@ export interface ReversiPlayInterface {
    *	@date			  2020.07.25
    */
   ////////////////////////////////////////////////////////////////////////////////
-  viewMsgDlg(title: string, msg: string): typeof FuncsJson;
+  viewMsgDlg(title: string, msg: string): FuncsJson;
 
   ////////////////////////////////////////////////////////////////////////////////
   /**	@brief			描画コールバック
@@ -54,7 +54,7 @@ export interface ReversiPlayInterface {
     sts: number,
     bk: number,
     text: string
-  ): typeof FuncsJson;
+  ): FuncsJson;
 
   ////////////////////////////////////////////////////////////////////////////////
   /**	@brief			現在の色コールバック
@@ -65,7 +65,7 @@ export interface ReversiPlayInterface {
    *	@date       2020.07.25
    */
   ////////////////////////////////////////////////////////////////////////////////
-  curColMsg(text: string): typeof FuncsJson;
+  curColMsg(text: string): FuncsJson;
 
   ////////////////////////////////////////////////////////////////////////////////
   /**	@brief			現在のステータスコールバック
@@ -76,9 +76,9 @@ export interface ReversiPlayInterface {
    *	@date	      2020.07.25
    */
   ////////////////////////////////////////////////////////////////////////////////
-  curStsMsg(text: string): typeof FuncsJson;
+  curStsMsg(text: string): FuncsJson;
 
-  gameResult(winner: number, player: number, level: number): typeof FuncsJson;
+  gameResult(winner: number, player: number, level: number): FuncsJson;
 
   ////////////////////////////////////////////////////////////////////////////////
   /**	@brief			現在のステータスコールバック
@@ -89,5 +89,5 @@ export interface ReversiPlayInterface {
    *	@date	      2020.07.25
    */
   ////////////////////////////////////////////////////////////////////////////////
-  wait(time: number): typeof FuncsJson;
+  wait(time: number): FuncsJson;
 }

@@ -15,43 +15,43 @@
  */
 ////////////////////////////////////////////////////////////////////////////////
 
-namespace ReversiHistoryWrap {
-  const ReversiPoint = require("./ReversiPoint");
+import ReversiPoint = require("./ReversiPoint");
+
+////////////////////////////////////////////////////////////////////////////////
+/**	@class		ReversiHistory
+ *	@brief		リバーシ履歴クラス
+ */
+////////////////////////////////////////////////////////////////////////////////
+class ReversiHistory {
+  public point: ReversiPoint;
+  public color: number;
 
   ////////////////////////////////////////////////////////////////////////////////
-  /**	@class		ReversiHistory
-   *	@brief		リバーシ履歴クラス
+  /**	@brief		コンストラクタ
+   *	@fn				public constructor()
+   *	@return		ありません
+   *	@author		Yuta Yoshinaga
+   *	@date			2020.07.25
    */
   ////////////////////////////////////////////////////////////////////////////////
-  module.exports = class ReversiHistory {
-    public point: typeof ReversiPoint;
-    public color: number;
+  public constructor() {
+    this.point = new ReversiPoint();
+    this.reset();
+  }
 
-    ////////////////////////////////////////////////////////////////////////////////
-    /**	@brief		コンストラクタ
-     *	@fn				public constructor()
-     *	@return		ありません
-     *	@author		Yuta Yoshinaga
-     *	@date			2020.07.25
-     */
-    ////////////////////////////////////////////////////////////////////////////////
-    public constructor() {
-      this.point = new ReversiPoint();
-      this.reset();
-    }
-
-    ////////////////////////////////////////////////////////////////////////////////
-    /**	@brief		リセット
-     *	@fn				public reset() : void
-     *	@return		ありません
-     *	@author		Yuta Yoshinaga
-     *	@date			2020.07.25
-     */
-    ////////////////////////////////////////////////////////////////////////////////
-    public reset(): void {
-      this.point.x = -1;
-      this.point.y = -1;
-      this.color = -1;
-    }
+  ////////////////////////////////////////////////////////////////////////////////
+  /**	@brief		リセット
+   *	@fn				public reset() : void
+   *	@return		ありません
+   *	@author		Yuta Yoshinaga
+   *	@date			2020.07.25
+   */
+  ////////////////////////////////////////////////////////////////////////////////
+  public reset(): void {
+    this.point.x = -1;
+    this.point.y = -1;
+    this.color = -1;
   }
 }
+
+export = ReversiHistory;

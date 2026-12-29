@@ -110,4 +110,3 @@ app.listen(port, (error) => {
     }
     console.log(`reversinodejs listening on port ${port}!`);
 });
-//# sourceMappingURL=index.js.map
