@@ -74,7 +74,7 @@ function playGame(changes) {
     requests++;
     assert.ok(requests <= size * size * 2, 'the game does not end');
     play = nextRequest(JSON.stringify(play));
-    play.reversiPlay(...firstLegalMove(play, size));
+    play.play(...firstLegalMove(play, size));
   }
   return {
     requests,

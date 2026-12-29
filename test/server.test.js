@@ -137,7 +137,7 @@ test('refuses a move on a square that is not legal', async () => {
   const { body } = await send({ func: 'reversiPlay', y: 0, x: 0 }, cookie);
   assert.deepEqual(
     body.Callbacks.Funcs.map((call) => [call.Function, call.Param1, call.Param2]),
-    [['ViewMsgDlg', 'エラー', 'そのマスには置けません。']]
+    [['ViewMsgDlg', 'エラー', 'そのマスには置けません。'], ['Moves', '', '']]
   );
 });
 
@@ -147,7 +147,7 @@ test('refuses a move outside the largest board', async () => {
   const { cookie } = await send({ func: 'setSetting', para });
   for (const [y, x] of [[16, 0], [0, 16]]) {
     const { body } = await send({ func: 'reversiPlay', y, x }, cookie);
-    assert.deepEqual(body.Callbacks.Funcs.map((call) => call.Function), ['ViewMsgDlg'], `${y},${x}`);
+    assert.deepEqual(body.Callbacks.Funcs.map((call) => call.Function), ['ViewMsgDlg', 'Moves'], `${y},${x}`);
   }
 });
 
@@ -203,7 +203,7 @@ test('the session cookie is secure behind the HTTPS proxy and works without it',
 
 test('answers 409 for a game that the server does not have, and starts none', async () => {
   await startServer();
-  for (const command of [{ func: 'reversiPlay', y: 2, x: 4 }, { func: 'reset' }, { func: 'redraw' }]) {
+  for (const command of [{ func: 'reversiPlay', y: 2, x: 4 }, { func: 'reset' }, { func: 'redraw' }, { func: 'undo' }]) {
     const response = await post(command, {});
     assert.equal(response.status, 409, command.func);
     assert.deepEqual(await response.json(), { Auth: '', Callbacks: { Funcs: [] } });
@@ -275,6 +275,29 @@ test('resume starts a new game without one, or with settings of another one', as
   const larger = JSON.stringify({ ...JSON.parse(TWO_PLAYERS), MasuCntMenu: 2, MasuCnt: 10 });
   const { body } = await send({ func: 'resume', para: larger }, started.cookie);
   assert.deepEqual(discs(body), ['4,4=1', '4,5=2', '5,4=2', '5,5=1']);
+});
+
+test('undo takes the last move back', async () => {
+  await startServer();
+  const { cookie } = await send({ func: 'setSetting', para: TWO_PLAYERS });
+  const moves = async (fields) => {
+    const { body } = await send(fields, cookie);
+    assert.equal(body.Auth, '[SUCCESS]');
+    const { Param1, Param2 } = body.Callbacks.Funcs.findLast((call) => call.Function === 'Moves');
+    return [Param1, Param2, discs(body).length];
+  };
+  assert.deepEqual(await moves({ func: 'reversiPlay', y: 2, x: 4 }), ['1e3', '1', 2]);
+  assert.deepEqual((await moves({ func: 'reversiPlay', y: 2, x: 3 })).slice(0, 2), ['1e3 2d3', '1']);
+  assert.deepEqual(await moves({ func: 'undo' }), ['1e3', '1', 5]);
+  assert.deepEqual(await moves({ func: 'undo' }), ['', '', 4]);
+  assert.deepEqual(await moves({ func: 'undo' }), ['', '', 4]);
+});
+
+test('a first resume starts the same game as setSetting', async () => {
+  await startServer();
+  for (const para of ['{}', TWO_PLAYERS]) {
+    assert.deepEqual((await send({ func: 'resume', para })).body, (await send({ func: 'setSetting', para })).body);
+  }
 });
 
 test('a restarted server reports the lost game, and the page can start a new one', async () => {

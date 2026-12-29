@@ -72,14 +72,15 @@ app.post("/FrontController", (req, res) => {
   }
   if (
     req.session.rvPlay == null &&
-    (body.func == "reversiPlay" || body.func == "reset" || body.func == "redraw")
+    (body.func == "reversiPlay" || body.func == "reset" || body.func == "redraw" || body.func == "undo")
   ) {
     // Starting a new game here would answer for the lost one; the page starts over with setSetting.
     res.status(409).json({ Auth: "", Callbacks: { Funcs: [] } });
     return;
   }
+  const hasGame = req.session.rvPlay != null;
   let rvPlay : ReversiPlay = new ReversiPlay();
-  if (req.session.rvPlay == null || req.session.rvPlay == undefined) {
+  if (!hasGame) {
     console.log("session init!");
   }else{
     rvPlay.setSession(req.session.rvPlay);
@@ -88,7 +89,7 @@ app.post("/FrontController", (req, res) => {
   rvPlay.setmCallbacks(new CallbacksJson());
   let resJson = new ResJson();
   if (body.func == "setSetting" || body.func == "resume") {
-    if (body.func == "resume" && rvPlay.continueGame(setting as ReversiSetting)) {
+    if (body.func == "resume" && hasGame && rvPlay.continueGame(setting as ReversiSetting)) {
       resJson.Auth = "[SUCCESS]";
     } else {
       rvPlay.setSetting(setting as ReversiSetting);
@@ -102,7 +103,10 @@ app.post("/FrontController", (req, res) => {
     rvPlay.reset();
     resJson.Auth = "[SUCCESS]";
   } else if (body.func == "reversiPlay") {
-    rvPlay.reversiPlay(Number(body.y), Number(body.x));
+    rvPlay.play(Number(body.y), Number(body.x));
+    resJson.Auth = "[SUCCESS]";
+  } else if (body.func == "undo") {
+    rvPlay.undo();
     resJson.Auth = "[SUCCESS]";
   }
   resJson.Callbacks = rvPlay.getmCallbacks();

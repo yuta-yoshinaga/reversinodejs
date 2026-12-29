@@ -67,6 +67,22 @@ export interface ReversiPlayInterface {
   gameResult(winner: number, player: number, level: number): FuncsJson;
 
   /**
+   * 最後に打ったマスを知らせる指示を作る
+   * @param y - マスの Y 座標。ない場合は -1
+   * @param x - マスの X 座標。ない場合は -1
+   * @returns LastMove を呼び出すページへの指示
+   */
+  lastMove(y: number, x: number): FuncsJson;
+
+  /**
+   * 棋譜と待ったの可否を知らせる指示を作る
+   * @param text - 棋譜
+   * @param canUndo - 待ったができるか
+   * @returns Moves を呼び出すページへの指示
+   */
+  moves(text: string, canUndo: boolean): FuncsJson;
+
+  /**
    * 次の指示まで待たせる指示を作る
    *
    * @param time - 待ち時間（ミリ秒）

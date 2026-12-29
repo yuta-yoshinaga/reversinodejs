@@ -2,7 +2,7 @@
 
 ## Overview
 
-ReversiNodejs is an Express Reversi application. `src/index.ts` serves `public/` at `/` and handles `POST /FrontController` commands with `func` values `setSetting`, `resume`, `redraw`, `reset`, and `reversiPlay`. The default port is 3000; set `PORT` to choose another port. Game state is stored in express-session's default MemoryStore and is lost when the server restarts.
+ReversiNodejs is an Express Reversi application. `src/index.ts` serves `public/` at `/` and handles `POST /FrontController` commands with `func` values `setSetting`, `resume`, `redraw`, `reset`, `reversiPlay`, and `undo`. The default port is 3000; set `PORT` to choose another port. Game state is stored in express-session's default MemoryStore and is lost when the server restarts.
 
 ## Required tools
 
@@ -33,15 +33,16 @@ for t in .claude/hooks/*.test.sh .claude/hooks/lib/*.test.sh .agents/hooks/*.tes
 - `Reversi` implements board state and rules. `ReversiPlay` coordinates turns, settings, CPU play, and callbacks. `ReversiConst` defines game constants. `ReversiHistory` records one move (color and point); `ReversiPoint` stores a coordinate. `ReversiSetting` holds game settings.
 - `ReversiSearch` provides look-ahead for `DEF_TYPE_HARD` and `DEF_TYPE_FAIR`; its budget counts work rather than time.
 - `ReversiPlayDelegate` forwards game events through `ReversiPlayInterface`; `ReversiPlayInterfaceImpl` creates JSON function callbacks. `CallbacksJson` contains those callbacks, `FuncsJson` represents one callback, and `ResJson` is the HTTP response shape.
+- `ReversiPlay.replay` rebuilds a game from its moves, for `undo` and `restore`. `restore` treats the moves as untrusted input.
 - **Do not commit `dist/`.** `npm install` and `npm ci` build it through the `prepare` script, and Render relies on that: it runs `npm install` and then `node dist/index.js`. So Render must install the development dependencies too: do not set `NODE_ENV=production` or `NPM_CONFIG_OMIT` there. `npm test` and `npm run coverage` build first, so do not run both at the same time; `node --test` alone does not build.
-- `src/index.ts` configures express-session with the default in-memory store; `SESSION_SECRET` sets the session secret, and an unset or empty value generates a new secret at each startup. It rejects cross-origin POST requests and uses secure, HTTP-only, SameSite=Lax session cookies behind the HTTPS proxy. `reversiPlay`, `reset`, and `redraw` return 409 when the session has no game.
+- `src/index.ts` configures express-session with the default in-memory store; `SESSION_SECRET` sets the session secret, and an unset or empty value generates a new secret at each startup. It rejects cross-origin POST requests and uses secure, HTTP-only, SameSite=Lax session cookies behind the HTTPS proxy. `reversiPlay`, `reset`, `redraw`, and `undo` return 409 when the session has no game.
 - `setSetting` and `resume` return 400 for invalid settings without changing the game, and accept board sizes from 6 to 16.
-- `public/` is copied from [reversigo](https://github.com/yuta-yoshinaga/reversigo); fix shared page changes there. `scripts/shared-page.version` records the version, and update it with `scripts/shared-page.sh sync <tag>`. `public/` has no files of its own; only `index.html` differs, by the lines that the script replaces. Use `features: ['resume', 'redraw', 'changeSettings', 'GameResult', 'Type3']`. Do not specify a dialect; this server speaks the current format.
+- `public/` is copied from [reversigo](https://github.com/yuta-yoshinaga/reversigo); fix shared page changes there. `scripts/shared-page.version` records the version, and update it with `scripts/shared-page.sh sync <tag>`. `public/` has no files of its own; only `index.html` differs, by the lines that the script replaces. Use `features: ['resume', 'redraw', 'undo', 'changeSettings', 'Moves', 'GameResult', 'Type3']`. Do not specify a dialect; this server speaks the current format.
 
 ## Testing
 
 `test/Reversi.test.js` covers board rules. `test/search.test.js` checks the look-ahead search; `test/search.json` records correct moves found by reversigo v1.8.3. `test/golden.test.js` plays twelve games to completion and compares every response with `test/golden.json`, with `Math.random` fixed. `test/server.test.js` starts the real server. `test/result.test.js` checks the game result event and its record parameters. A golden test failure means behavior changed. Regenerate the fixture only for an intended behavior change with `UPDATE_GOLDEN=1 npm test`, and explain why in the commit.
-`test/page.test.js` checks that the files of the page exist and that it starts with the options of this server. `test/resume.test.js` checks that games continue and redraw after a reload.
+`test/page.test.js` checks that the files of the page exist and that it starts with the options of this server. `test/resume.test.js` checks that games continue and redraw after a reload. `test/undo.test.js` checks the move list, undo, and restoring a game from its moves.
 
 Lint runs Biome only; it does not format code. Rules disabled in `biome.json` are rules the current `src/` violates; do not disable additional rules.
 
