@@ -18,3 +18,4 @@ Choose a mutation that breaks the behavior asserted by the test. The literal mus
 `PROVEN` means the mutated run failed and the restored run passed. Any nonzero exit counts as a failure, so read the output: a syntax or startup error under mutation proves nothing. `NOT PROVEN` means the test passed under mutation. `BROKEN BASELINE` means the restored test failed. The script reads the failure count from `ℹ fail N` (spec reporter) or `# fail N` (tap reporter); either missing summary means zero. More than the default three failures triggers a collateral failure warning. Set `MUTATION_MAX_FAILURES` to change that threshold.
 
 Tests in this repository read `dist/`, so mutate a `.js` file under `dist/`. Mutating `src/` does not affect these tests and should produce `NOT PROVEN`.
+`dist/` is not committed: run `npm run build` first. Use `node --test`, not `npm test`, because `npm test` rebuilds `dist/` and removes the mutation.
