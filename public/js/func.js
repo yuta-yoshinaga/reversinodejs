@@ -9,7 +9,7 @@ var siteOptions = {
     headers: {}, // headers for each command
     para: 'json', // how settings are sent (json: a JSON string, fields: form fields)
     dialect: 'current', // the names in replies and settings (current, legacy)
-    features: ['resume', 'redraw', 'undo', 'Moves', 'GameResult', 'Type3'] // what the server supports
+    features: ['resume', 'redraw', 'undo', 'changeSettings', 'Moves', 'GameResult', 'Type3'] // what the server supports
 };
 
 function can(feature) {
@@ -70,7 +70,9 @@ function startPage() {
     var startCommand = can("resume") && !sessionStorage.getItem("newGame") ? "resume" : "setSetting";
     var startAgain = false; // start a game as soon as the reply has arrived
     var timers = [];
-    var resultCounted = false; // the result of this game is in the record
+    var resultCounted = false; // the result of this game is known, and in the record if it counts
+    var playedElsewhere = false; // the board is out of date because of another tab
+    var settingsChanged = false; // the server does not know the hints, the speed or the end animation yet
 
     // data-busy is true while the page ignores the board. The browser tests wait for it.
     function showBusy() {
@@ -106,7 +108,10 @@ function startPage() {
                 }
             }, wait_time, obj[key]));
         });
-        timers.push(setTimeout(stopDrawing, wait_time));
+        timers.push(setTimeout(function() {
+            stopDrawing();
+            sendSettings();
+        }, wait_time));
     }
 
     function findResult(funcs) {
@@ -142,11 +147,11 @@ function startPage() {
             $('.game_msg.connection').remove();
             var events = eventsOf(response);
             // Count the result even if the game is reset before or while it is drawn, but only once
-            // when it is drawn again.
+            // when it is drawn again. The tab that played the last move counts it, and undo does not end a game.
             var result = findResult(events);
             if (result && !resultCounted) {
                 resultCounted = true;
-                countResult(result);
+                if (!playedElsewhere && data.func != 'undo' && !(data.func == 'redraw' && severalMoves(events, result))) countResult(result);
             }
             if (startAgain) startGame();
             else onSuccess(events);
@@ -174,6 +179,9 @@ function startPage() {
         gameReady = false;
         startAgain = sending;
         if (sending) return;
+        settingsChanged = false;
+        playedElsewhere = false;
+        storeSettings(reversiSetting); // another tab may have stored others
         send({ func: startCommand, para: settingToSend(reversiSetting) }, function(events) {
             gameReady = true;
             sessionStorage.removeItem("newGame");
@@ -183,12 +191,17 @@ function startPage() {
         }, connectionError);
     }
 
-    // gameLost starts again with the same settings, because the server no longer has the game.
-    function gameLost() {
+    // buildBoard builds an empty board and keeps the focus on its square.
+    function buildBoard() {
         var focused = $('.square-wrapper:focus');
         var at = focused.length ? [focused.data('y'), focused.data('x')] : null;
         appInit();
         if (at) squareAt(at[0], at[1]).focus();
+    }
+
+    // gameLost starts again with the same settings, because the server no longer has the game.
+    function gameLost() {
+        buildBoard();
         newGame();
         viewMsgDlg('対局が切れました', 'サーバーに対局が残っていないため、同じ設定で新しい対局を始めます。', 10000);
     }
@@ -201,11 +214,123 @@ function startPage() {
             events.some(function(event) { return event.Function == 'ViewMsgDlg' && event.Param1 == 'エラー'; });
     }
 
+    // movesIn returns the list of moves in a reply, or null.
+    function movesIn(events) {
+        var event = events.filter(function(event) { return event.Function == 'Moves'; })[0];
+        return event ? event.Param1 : null;
+    }
+
+    // severalMoves reports whether the player has made more moves than the one whose reply was lost.
+    // Then another tab has played the last one, and has counted the result.
+    function severalMoves(events, result) {
+        var known = $('#recordModal').data('moves');
+        var added = (movesIn(events) || '').split(' ').slice(known ? known.split(' ').length : 0);
+        return added.filter(function(move) { return move.charAt(0) == result.Param2; }).length > 1;
+    }
+
+    // otherSettings returns the stored settings if another tab has started a game with them, or null.
+    function otherSettings() {
+        var stored = can('redraw') && storedSetting();
+        var setting = stored && savedSetting(stored);
+        return setting && playSettings(setting) !== playSettings(reversiSetting) ? setting : null;
+    }
+
+    // changedElsewhere reports whether the reply to a move shows that the game went on in another tab:
+    // its list of moves is not the one of the page, followed by this move.
+    function changedElsewhere(move, events) {
+        var moves = movesIn(events);
+        if (!can('redraw') || moves == null) return false;
+        var known = $('#recordModal').data('moves');
+        var placed = events.some(function(event) {
+            return event.Function == 'DrawSingle' && event.Param1 == move.y && event.Param2 == move.x && Number(event.Param3) > 0;
+        });
+        if (!placed) return moves != known;
+        var before = known ? known.split(' ') : [];
+        var now = moves.split(' ');
+        return now.slice(0, before.length).join(' ') != known || String(now[before.length]).slice(1) != squareName(move.y, move.x);
+    }
+
+    function tellElsewhere() {
+        viewMsgDlg('盤を更新しました', 'ほかのタブなどで対局が進んでいたため、今の盤を表示します。', 5000);
+    }
+
+    // showOtherGame draws the game that another tab has changed, with the settings of that game.
+    function showOtherGame(setting) {
+        var size = reversiSetting.MasuCnt;
+        reversiSetting = setting;
+        set_menu_ui(reversiSetting);
+        set_theme(reversiSetting.Theme);
+        if (reversiSetting.MasuCnt != size) buildBoard();
+        playedElsewhere = true;
+        redraw();
+    }
+
+    // redraw draws a board that is out of date again.
+    function redraw() {
+        send({ func: "redraw" }, function(events) {
+            boardStale = false;
+            if (events.some(function(event) { return event.Function == 'DrawSingle' && event.Param1 >= reversiSetting.MasuCnt; }) ||
+                !events.some(function(event) { return event.Function == 'DrawSingle' && event.Param1 == reversiSetting.MasuCnt - 1; })) {
+                // Another tab has stored another board size, but could not start its game.
+                newGame();
+                return;
+            }
+            if (playedElsewhere) {
+                playedElsewhere = false;
+                resultCounted = !!findResult(events);
+                $('.game_msg').remove();
+                tellElsewhere();
+            }
+            callbacks(events);
+        }, commandFailed);
+    }
+
+    function commandFailed(jqXHR) {
+        if (jqXHR.status == 409) {
+            gameLost();
+        } else {
+            boardStale = true;
+            connectionError();
+        }
+    }
+
+    // sendSettings changes the hints, the speed and the end animation of the current game, as soon as
+    // the page has drawn it. After the end, the next game gets them.
+    function sendSettings() {
+        if (!settingsChanged || sending || drawing || !gameReady || boardStale) return;
+        var other = otherSettings();
+        if (other) {
+            showOtherGame(other); // sends the settings after it
+            return;
+        }
+        settingsChanged = false;
+        if (resultCounted) return;
+        var known = $('#recordModal').data('moves');
+        send({ func: "resume", para: settingToSend(reversiSetting) }, function(events) {
+            var moves = movesIn(events);
+            // A shorter list that the known one starts with comes from an undo in another tab.
+            if (moves != null && moves.length < known.length && (!moves || known.indexOf(moves) != 0)) {
+                viewMsgDlg('新しい対局になりました', '前の対局は終わっているか、サーバーに残っていません。', 5000);
+            } else if (moves != null && moves != known) {
+                tellElsewhere();
+            }
+            callbacks(events);
+        }, function() {
+            settingsChanged = true;
+            connectionError();
+        });
+    }
+
     // command carries on the game with a move or an undo.
     function command(data) {
         if (sending || drawing) return;
         if (!gameReady) {
             startGame();
+            return;
+        }
+        var other = otherSettings();
+        if (other) {
+            showOtherGame(other);
             return;
         }
         if (boardStale && !can("redraw")) {
@@ -214,19 +339,25 @@ function startPage() {
             return;
         }
         // The server may have played the move whose reply was lost, so draw the board again first.
-        var sent = boardStale ? { func: "redraw" } : data;
-        send(sent, function(events) {
-            boardStale = false;
-            if (refusedLegalMove(sent, events)) gameLost();
-            else callbacks(events, sent.func == "undo");
-        }, function(jqXHR) {
-            if (jqXHR.status == 409) {
-                gameLost();
-            } else {
-                boardStale = true;
-                connectionError();
+        if (boardStale) {
+            redraw();
+            return;
+        }
+        if (settingsChanged) {
+            sendSettings();
+            return;
+        }
+        send(data, function(events) {
+            if (refusedLegalMove(data, events)) gameLost();
+            else if (data.func == "reversiPlay" && changedElsewhere(data, events)) showOtherGame(savedSetting(storedSetting() || JSON.stringify(reversiSetting)));
+            else {
+                // An undo only shortens the list, unless another tab has played.
+                var moves = data.func == "undo" ? movesIn(events) : null;
+                var known = String($('#recordModal').data('moves'));
+                if (moves && (moves == known || known.indexOf(moves) != 0)) tellElsewhere();
+                callbacks(events, data.func == "undo");
             }
-        });
+        }, commandFailed);
     }
 
     jQuery('.minicolor').each(function() {
@@ -250,14 +381,17 @@ function startPage() {
         });
     });
     // storage.clear();
-    var lReversiSetting = storage.getItem('appSetting-' + siteOptions.storage);
+    var lReversiSetting = storedSetting();
     if (lReversiSetting != null) reversiSetting = savedSetting(lReversiSetting);
-    else storage.setItem('appSetting-' + siteOptions.storage, JSON.stringify(reversiSetting));
+    else storeSettings(reversiSetting);
     set_menu_ui(reversiSetting);
     set_theme(reversiSetting.Theme);
     showRecord();
     $('.game_msgs').on('click', '.close', function() {
         $(this).parent().remove();
+    }).on('click', '.again', function() {
+        $('.square-wrapper[tabindex="0"]').focus(); // the button goes away
+        newGame();
     });
     appInit();
     startGame();
@@ -338,13 +472,27 @@ function startPage() {
     // applySetting stores the chosen settings and uses them.
     function applySetting(setting) {
         var newPlay = playSettings(setting) !== playSettings(reversiSetting);
+        var changed = liveSettings(setting) !== liveSettings(reversiSetting);
+        var other = newPlay ? null : otherSettings();
+        if (other) {
+            // Another tab has started a game with other settings. Keep it, and change only the rest.
+            ['Mode', 'Type', 'Player', 'MasuCntMenu'].forEach(function(key) { setting[key] = other[key]; });
+            setDerived(setting);
+            storeSettings(setting);
+            $('#appMenuModal').modal('hide');
+            settingsChanged = true;
+            sendSettings();
+            return;
+        }
         reversiSetting = setting;
-        storage.setItem('appSetting-' + siteOptions.storage, JSON.stringify(reversiSetting));
+        storeSettings(setting);
         $('#appMenuModal').modal('hide');
         set_theme(reversiSetting.Theme);
         if (!newPlay) {
-            // Only the look changes, so the game goes on.
+            // The game goes on.
             redrawSquares();
+            if (changed) settingsChanged = true;
+            sendSettings();
             return;
         }
         appInit();
@@ -469,6 +617,15 @@ function set_menu_ui(setting) {
     ele = $('#mBorderColor input').minicolors('value', setting.BorderColor);
 }
 
+function storeSettings(setting) {
+    storage.setItem('appSetting-' + siteOptions.storage, JSON.stringify(setting));
+}
+
+// storedSetting returns the text of the stored settings, or null.
+function storedSetting() {
+    return storage.getItem('appSetting-' + siteOptions.storage);
+}
+
 // savedSetting reads the stored settings. A value that the dialog does not offer becomes the default,
 // because the server would refuse it and the page could not draw the board.
 function savedSetting(text) {
@@ -493,15 +650,19 @@ function savedSetting(text) {
 
 // setDerived sets the values that follow from the game speed and the entry for the board size.
 function setDerived(setting) {
+    var endAnimation;
     if (setting.GameSpd == DEF_GAME_SPD_FAST) {
         setting.PlayCpuInterVal = DEF_GAME_SPD_FAST_VAL2;
         setting.PlayDrawInterVal = DEF_GAME_SPD_FAST_VAL;
+        endAnimation = DEF_GAME_SPD_FAST_END;
     } else if (setting.GameSpd == DEF_GAME_SPD_MID) {
         setting.PlayCpuInterVal = DEF_GAME_SPD_MID_VAL2;
         setting.PlayDrawInterVal = DEF_GAME_SPD_MID_VAL;
+        endAnimation = DEF_GAME_SPD_MID_END;
     } else if (setting.GameSpd == DEF_GAME_SPD_SLOW) {
         setting.PlayCpuInterVal = DEF_GAME_SPD_SLOW_VAL2;
         setting.PlayDrawInterVal = DEF_GAME_SPD_SLOW_VAL;
+        endAnimation = DEF_GAME_SPD_SLOW_END;
     }
     if (setting.MasuCntMenu == DEF_MASU_CNT_6) {
         setting.MasuCnt = DEF_MASU_CNT_6_VAL;
@@ -516,11 +677,19 @@ function setDerived(setting) {
     } else if (setting.MasuCntMenu == DEF_MASU_CNT_16) {
         setting.MasuCnt = DEF_MASU_CNT_16_VAL;
     }
+    // At most one step for each square, so that a large board does not take longer.
+    setting.EndDrawInterVal = Math.floor(endAnimation / (setting.MasuCnt * setting.MasuCnt));
 }
 
-// playSettings returns the settings that affect the game, so not the theme and the colors.
+// playSettings returns the settings that need a new game when they change.
 function playSettings(s) {
-    return [s.Mode, s.Type, s.Player, s.Assist, s.GameSpd, s.EndAnim, s.MasuCnt].join();
+    var settings = [s.Mode, s.Type, s.Player, s.MasuCnt];
+    return (can('changeSettings') ? settings : settings.concat(liveSettings(s))).join();
+}
+
+// liveSettings returns the settings that can change during a game, if the server supports it.
+function liveSettings(s) {
+    return [s.Assist, s.GameSpd, s.EndAnim].join();
 }
 
 // setColors sets the colors, and takes the one of fallback for a value that is no color.
@@ -561,7 +730,7 @@ function set_masu_size_squer() {
 // placeMessages shows messages in the free space below or beside the board, or over the board when
 // both are too small.
 function placeMessages(below, beside) {
-    var isBelow = below >= 135;
+    var isBelow = below >= 150;
     var isBeside = !isBelow && beside >= 200;
     $('.game_msgs').toggleClass('below', isBelow).toggleClass('beside', isBeside).css({
         height: isBelow ? below : '',
@@ -717,7 +886,7 @@ function showResult(title, msg, result) {
     var level = Number(result.Param3);
     if (Number(result.Param2) && RECORD_LEVELS[level]) msg += '\n戦績 ' + recordText(level);
     $('.game_msg.result').remove();
-    viewMsgDlg(title, msg, 0).addClass('result');
+    viewMsgDlg(title, msg, 0).addClass('result').prepend('<button type="button" class="btn btn-primary btn-sm again">もう一度<\/button>');
 }
 
 function recordText(level) {

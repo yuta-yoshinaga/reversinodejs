@@ -20,6 +20,10 @@ var DEF_GAME_SPD_SLOW_VAL = 100;
 var DEF_GAME_SPD_FAST_VAL2 = 0;
 var DEF_GAME_SPD_MID_VAL2 = 500;
 var DEF_GAME_SPD_SLOW_VAL2 = 1000;
+// The longest time for sorting the stones after the end at each game speed, in milliseconds.
+var DEF_GAME_SPD_FAST_END = 1000;
+var DEF_GAME_SPD_MID_END = 3000;
+var DEF_GAME_SPD_SLOW_END = 6000;
 var DEF_END_ANIM_OFF = 0;
 var DEF_END_ANIM_ON = 1;
 // The position of each board size in the menu.
@@ -42,7 +46,7 @@ var DEF_MASU_CNT_16_VAL = 16;
 var ReversiSetting = (function() {
     function ReversiSetting() {
         this.Mode = DEF_MODE_ONE;
-        this.Type = DEF_TYPE_HARD;
+        this.Type = DEF_TYPE_NOR;
         this.Player = REVERSI_STS_BLACK;
         this.Assist = DEF_ASSIST_ON;
         this.GameSpd = DEF_GAME_SPD_MID;
@@ -51,7 +55,7 @@ var ReversiSetting = (function() {
         this.MasuCnt = DEF_MASU_CNT_8_VAL;
         this.PlayCpuInterVal = DEF_GAME_SPD_MID_VAL2;
         this.PlayDrawInterVal = DEF_GAME_SPD_MID_VAL;
-        this.EndDrawInterVal = 100;
+        this.EndDrawInterVal = Math.floor(DEF_GAME_SPD_MID_END / (DEF_MASU_CNT_8_VAL * DEF_MASU_CNT_8_VAL));
         this.EndInterVal = 500;
         this.Theme = 'Cerulean';
         this.PlayerColor1 = '#000000';
