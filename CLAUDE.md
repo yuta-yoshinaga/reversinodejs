@@ -19,7 +19,6 @@ node --test test/Reversi.test.js
 npm run coverage  # dist/ line and branch coverage must each be at least 80%
 npm run lint
 npm run typecheck
-npm run dist:check
 npm run docs  # needs npm ci --prefix typedoc
 scripts/shared-page.sh check  # requires network access
 PORT=8080 npm start
@@ -33,7 +32,7 @@ for t in .claude/hooks/*.test.sh; do bash "$t" || echo "FAIL $t"; done
 - `src/` is documented with TSDoc comments in Japanese. `.github/workflows/api-docs.yml` builds them with TypeDoc and publishes https://yuta-yoshinaga.github.io/reversinodejs/ on every push to `develop`; an undocumented class, method or property, or an unknown tag, fails the build. List a new class in `typedoc/index.ts`. `typedoc/` has its own package because TypeDoc needs TypeScript 6. Do not commit `_site/`.
 - `Reversi` implements board state and rules. `ReversiPlay` coordinates turns, settings, CPU play, and callbacks. `ReversiAnz` holds move-analysis values. `ReversiConst` defines game constants. `ReversiHistory` records one move (color and point); `ReversiPoint` stores a coordinate. `ReversiSetting` holds game settings.
 - `ReversiPlayDelegate` forwards game events through `ReversiPlayInterface`; `ReversiPlayInterfaceImpl` creates JSON function callbacks. `CallbacksJson` contains those callbacks, `FuncsJson` represents one callback, and `ResJson` is the HTTP response shape.
-- **Commit `dist/` with source changes.** Render runs `npm install` and then `node dist/index.js`; it does not compile. After changing `src/`, run `npm run build` and include the resulting `dist/` files in the same commit. `npm run dist:check` verifies that `dist/` matches. Tests also read `dist/`, so build before running tests.
+- **Do not commit `dist/`.** `npm install` and `npm ci` build it through the `prepare` script, and Render relies on that: it runs `npm install` and then `node dist/index.js`. So Render must install the development dependencies too: do not set `NODE_ENV=production` or `NPM_CONFIG_OMIT` there. `npm test` and `npm run coverage` build first, so do not run both at the same time; `node --test` alone does not build.
 - `src/index.ts` configures express-session with the default in-memory store; `SESSION_SECRET` sets the session secret, and an unset or empty value generates a new secret at each startup. It rejects cross-origin POST requests and uses secure, HTTP-only, SameSite=Lax session cookies behind the HTTPS proxy. `reversiPlay` and `reset` return 409 when the session has no game.
 - `public/` is copied from [reversigo](https://github.com/yuta-yoshinaga/reversigo); fix shared page changes there. `scripts/shared-page.version` records the version, and update it with `scripts/shared-page.sh sync <tag>`. `public/` has no files of its own; only `index.html` differs, by the lines that the script replaces. Use only `features: ['GameResult']` because this server does not know other commands. Do not specify a dialect; this server speaks the current format.
 
@@ -57,11 +56,11 @@ Lint runs Biome only; it does not format code. Rules disabled in `biome.json` ar
 - Renovate (`renovate.json`) opens pull requests against `develop` every Monday between 00:00 and 09:00 Asia/Tokyo. It waits seven days after release and does not merge updates automatically.
 - Dependabot is limited to vulnerability fixes; its configuration is managed in repository settings, so do not add `dependabot.yml`.
 - Release Actions updates need a separate pull request because their workflows cannot be tested by pull request CI.
-- Renovate holds TypeScript major updates because `dist/` must be rebuilt in the same pull request, and skips nodemon 3.1.12 to 3.1.14 because they rely on a `minimatch` version with a reported vulnerability.
+- Renovate holds TypeScript major updates only in `typedoc/` because TypeDoc does not support TypeScript 7 yet, and skips nodemon 3.1.12 to 3.1.14 because they rely on a `minimatch` version with a reported vulnerability.
 
 ## Hooks and skill routing
 
-Hooks in `.claude/hooks/`: `bulk-add-guard`, `git-restore-guard`, `proc-kill-guard`, `unquoted-heredoc-backtick-guard`, `worktree-branch-guard`, `commit-sanity`, and `npm-gate`. `npm-gate` runs lint, typecheck, test, and dist:check in parallel on commit.
+Hooks in `.claude/hooks/`: `bulk-add-guard`, `git-restore-guard`, `proc-kill-guard`, `unquoted-heredoc-backtick-guard`, `worktree-branch-guard`, `commit-sanity`, and `npm-gate`. `npm-gate` runs lint, typecheck and test in parallel on commit.
 
 Hooks run before a command is approved, so start Python with `-I`, and in another repository do not run git commands that read the work tree (`status`, `diff`, `ls-files`): they start the program in its `core.fsmonitor`. `.agents/hooks/git-safety-guard` and `git-restore-guard` share the shell parser `.claude/hooks/lib/shell_segments.py`.
 

@@ -44,7 +44,7 @@ npm start
 | `src/index.ts` | HTTP サーバーとリクエストの入口 |
 | `src/Reversi.ts` | 盤の状態とリバーシのルール |
 | `src/ReversiPlay.ts` | 対局の進行と CPU |
-| `dist/` | `src/` をコンパイルしたもの。サーバーはこれを実行します |
+| `dist/` | `src/` をコンパイルしたもの。`npm ci` が作り、サーバーはこれを実行します。コミットはしません |
 | `public/` | 画面（HTML、CSS、jQuery）。[reversigo](https://github.com/yuta-yoshinaga/reversigo) と共通で、直すときは reversigo 側を直します |
 
 クラスの説明は [API ドキュメント](https://yuta-yoshinaga.github.io/reversinodejs/) で読めます。`develop` にマージするたびに更新されます。
@@ -59,8 +59,8 @@ npm start
 
 | コマンド | 内容 |
 |---|---|
-| `npm run build` | `src/` から `dist/` を作る。`src/` を変えたら、`dist/` も一緒にコミットします |
-| `npm test` | テスト |
+| `npm run build` | `src/` から `dist/` を作る。`src/` を変えたら実行します |
+| `npm test` | テスト。先に `dist/` を作り直します |
 | `npm run lint` | 静的解析 |
 | `npm run typecheck` | 型の検査 |
 | `npm run docs` | API ドキュメントを `_site/` に作る。先に `npm ci --prefix typedoc` を実行します |

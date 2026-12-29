@@ -44,6 +44,7 @@ Use real function names from the project, such as `getMasuSts`, `getMasuStsEna`,
 ## Verifying a suspicion
 
 Run a targeted mutation of a `.js` file in `dist/` with `.claude/skills/mutation-proof/scripts/mutate.sh`, which restores the file. Never discard other work with version-control restore commands.
+Use `node --test` for it, not `npm test`, which rebuilds `dist/`.
 
 ## Report format
 

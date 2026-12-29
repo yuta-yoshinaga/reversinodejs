@@ -17,10 +17,11 @@
       "groupSlug": "non-major"
     },
     {
-      "description": "A major update changes dist/, which must be rebuilt in the same pull request",
+      "description": "TypeDoc does not support TypeScript 7 yet",
       "matchManagers": ["npm"],
       "matchDepNames": ["typescript"],
       "matchUpdateTypes": ["major"],
+      "matchFileNames": ["typedoc/package.json"],
       "enabled": false
     },
     {

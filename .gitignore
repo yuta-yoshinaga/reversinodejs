@@ -1,5 +1,5 @@
 node_modules/
-.dist-check.*/
+dist/
 __pycache__/
 .claude/settings.local.json
 
