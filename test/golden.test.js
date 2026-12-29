@@ -21,7 +21,7 @@ const games = {
   'two players, 16x16': { mMode: 1, mMasuCnt: 16 },
   'two players, 10x10, no assist, no end animation': { mMode: 1, mMasuCnt: 10, mAssist: 0, mEndAnim: 0 },
 };
-for (const [type, level] of ['easy', 'normal', 'hard'].entries()) {
+for (const [type, level] of ['easy', 'normal', 'hard', 'fair'].entries()) {
   for (const [player, color] of [[1, 'black'], [2, 'white']]) {
     games[`${color} against the ${level} CPU, 8x8`] = { mMode: 0, mType: type, mPlayer: player };
   }

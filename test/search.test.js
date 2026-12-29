@@ -4,6 +4,11 @@ const assert = require('node:assert/strict');
 const Reversi = require('../dist/Reversi');
 const ReversiPoint = require('../dist/ReversiPoint');
 const ReversiSearch = require('../dist/ReversiSearch');
+const ReversiPlay = require('../dist/ReversiPlay');
+const ReversiSetting = require('../dist/ReversiSetting');
+const CallbacksJson = require('../dist/CallbacksJson');
+const ReversiPlayDelegate = require('../dist/ReversiPlayDelegate');
+const ReversiPlayInterfaceImpl = require('../dist/ReversiPlayInterfaceImpl');
 // Written by the search of reversigo v1.8.3: board, color, budget and the best moves, in order.
 const recorded = require('./search.json');
 
@@ -21,7 +26,8 @@ function rulesOf(squares, size) {
   return board;
 }
 
-const legalMoves = (rules, color) => Array.from({ length: rules.getPointCnt(color) }, (_, i) => rules.getPoint(color, i));
+// Copies, because the board uses its points again after a move.
+const legalMoves = (rules, color) => Array.from({ length: rules.getPointCnt(color) }, (_, i) => Object.assign(new ReversiPoint(), rules.getPoint(color, i)));
 const squaresOf = (rules, size) => Array.from({ length: size * size }, (_, i) => rules.getMasuSts(Math.floor(i / size), i % size));
 
 // Plays a two-player game without random moves and calls visit before each move.
@@ -121,4 +127,70 @@ test('returns points that the caller can keep', () => {
   for (const point of new ReversiSearch(squaresOf(rules, 8), 8, 1).best(legalMoves(rules, BLACK), BLACK)) {
     assert.ok(point instanceof ReversiPoint);
   }
+});
+
+// Plays a game against the CPU and calls check for each move of the CPU with the board
+// before it, the move, and its number in the reply. Returns the searches of each reply.
+function playAgainst(t, level, size, check) {
+  const searches = [];
+  let reply = [];
+  const { cpuBudget } = ReversiSearch;
+  t.mock.method(ReversiSearch, 'cpuBudget', (move) => {
+    reply.push(move);
+    return cpuBudget(move);
+  });
+  let state = 1;
+  t.mock.method(Math, 'random', () => {
+    state = (state * 48271) % 2147483647;
+    return state / 2147483647;
+  });
+  const play = new ReversiPlay();
+  play.setmDelegate(new ReversiPlayDelegate(new ReversiPlayInterfaceImpl()));
+  play.setmCallbacks(new CallbacksJson());
+  play.setSetting(Object.assign(new ReversiSetting(), { mMode: 0, mType: level, mPlayer: BLACK, mMasuCnt: size }));
+  play.reset();
+  const rules = play.mReversi;
+  const { setMasuSts } = rules;
+  let number = 0;
+  rules.setMasuSts = (color, y, x) => {
+    const before = squaresOf(rules, size);
+    const legal = legalMoves(rules, color);
+    const answer = setMasuSts.call(rules, color, y, x);
+    if (color === WHITE) {
+      assert.equal(answer, 0, 'the CPU plays a legal move');
+      check(before, legal, `${y},${x}`, number++);
+    }
+    return answer;
+  };
+  for (let n = 0; play.mGameEndSts === 0; n++) {
+    assert.ok(n < size * size * 2);
+    number = 0;
+    reply = [];
+    const moves = legalMoves(rules, BLACK);
+    const { y, x } = moves[(n * 5) % moves.length] ?? { y: 0, x: 0 };
+    play.reversiPlay(y, x);
+    searches.push(reply);
+  }
+  return searches;
+}
+
+for (const [name, level] of [['strong', 2], ['fairly strong', 3]]) {
+  test(`the ${name} CPU plays the moves of the search, with less for each further one`, (t) => {
+    let further = 0;
+    for (const size of [6, 8]) {
+      const searches = playAgainst(t, level, size, (before, legal, move, number) => {
+        const budget = ReversiSearch.levelBudget(level, size, 300000 >> number);
+        assert.ok(new ReversiSearch(before, size, budget).best(legal, WHITE).map((point) => `${point.y},${point.x}`).includes(move), move);
+        if (number > 0) further++;
+      });
+      for (const reply of searches) assert.deepEqual(reply, reply.map((_, i) => i));
+      t.mock.restoreAll();
+    }
+    assert.ok(further > 0, 'no reply has two moves of the CPU');
+  });
+}
+
+test('the other levels do not search', (t) => {
+  t.mock.method(ReversiSearch.prototype, 'best', () => assert.fail('searched'));
+  for (const level of [0, 1]) playAgainst(t, level, 6, () => {});
 });
