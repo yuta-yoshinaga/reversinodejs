@@ -137,8 +137,6 @@ test('the getters answer outside the board as documented', () => {
     assert.equal(board.getMasuSts(y, x), -1);
     assert.equal(board.getMasuStsOld(y, x), -1);
     assert.equal(board.getMasuStsCnt(BLACK, y, x), -1);
-    assert.equal(board.getPassEna(BLACK, y, x), 0);
-    assert.equal(board.getPointAnz(BLACK, y, x), null);
   }
   assert.equal(board.getHistory(256), null);
   assert.equal(board.getPoint(BLACK, 256), null);

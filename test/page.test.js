@@ -15,5 +15,5 @@ test('every script and stylesheet of the page exists', () => {
 
 test('the page starts with the options of this server', () => {
   assert.equal(html.split('Reversi.start(').length, 2);
-  assert.ok(html.includes("Reversi.start('#reversi', { storage: 'nodejs', features: ['resume', 'redraw', 'changeSettings', 'GameResult'] });"));
+  assert.ok(html.includes("Reversi.start('#reversi', { storage: 'nodejs', features: ['resume', 'redraw', 'changeSettings', 'GameResult', 'Type3'] });"));
 });

@@ -57,7 +57,7 @@ class ReversiSetting {
    *
    * | 項目 | 検証 |
    * | --- | --- |
-   * | Mode, Type, Player, Assist, GameSpd, EndAnim, MasuCnt | 定数の範囲内の整数 |
+   * | Mode, Type, Player, Assist, GameSpd, EndAnim, MasuCnt | 定数の範囲内の整数（Type は DEF_TYPE_EASY から DEF_TYPE_FAIR） |
    * | MasuCntMenu, PlayCpuInterVal, PlayDrawInterVal, EndDrawInterVal, EndInterVal | 有限で 0 以上の数 |
    * | Theme, PlayerColor1, PlayerColor2, BackGroundColor, BorderColor | UTF-8 で 64 バイト以下 |
    *
@@ -86,7 +86,7 @@ class ReversiSetting {
     const shortText = (value: unknown): boolean => typeof value === "string" && Buffer.byteLength(value, "utf8") <= 64;
     const fields: Array<[string, keyof ReversiSetting, (value: unknown) => boolean]> = [
       ["Mode", "mMode", integerRange(ReversiConst.DEF_MODE_ONE, ReversiConst.DEF_MODE_TWO)],
-      ["Type", "mType", integerRange(ReversiConst.DEF_TYPE_EASY, ReversiConst.DEF_TYPE_HARD)],
+      ["Type", "mType", integerRange(ReversiConst.DEF_TYPE_EASY, ReversiConst.DEF_TYPE_FAIR)],
       ["Player", "mPlayer", integerRange(ReversiConst.REVERSI_STS_BLACK, ReversiConst.REVERSI_STS_WHITE)],
       ["Assist", "mAssist", integerRange(ReversiConst.DEF_ASSIST_OFF, ReversiConst.DEF_ASSIST_ON)],
       ["GameSpd", "mGameSpd", integerRange(ReversiConst.DEF_GAME_SPD_FAST, ReversiConst.DEF_GAME_SPD_SLOW)],
