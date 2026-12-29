@@ -106,18 +106,18 @@
     "replies": "e4d25d25eaefae2e3933b30e2f1f9fc0c99928dd8f00d77dc4fd57908933562a"
   },
   "white against the normal CPU, 8x8": {
-    "requests": 29,
+    "requests": 30,
     "board": [
       "11111111",
       "11111111",
       "11111111",
       "11111111",
-      "11111111",
-      "11111111",
-      "11112222",
+      "11111122",
+      "22222222",
+      "22222222",
       "22222222"
     ],
-    "replies": "49f9c6a7a8f18c49007fd06ec28e3d950d7e9bcd880cd5e587351e99ac471bb6"
+    "replies": "fefba1902cfb1d2fa6231b84b18addcf0debc9f6e34c466f8fbe02291d11c57d"
   },
   "black against the hard CPU, 8x8": {
     "requests": 30,

@@ -1404,7 +1404,7 @@ class Reversi {
       if (flg1 == 1 && flg2 == 0) style = 1;
     }
     if (y == 0 && x == this.mMasuCnt - 2) {
-      for (loop = x, flg1 = 0, flg2 = 0; loop > 0; loop--) {
+      for (loop = x, flg1 = 0, flg2 = 0; loop >= 0; loop--) {
         if (this.getMasuSts(y, loop) == color) flg1 = 1;
         if (
           flg1 == 1 &&
@@ -1459,7 +1459,7 @@ class Reversi {
       if (flg1 == 1 && flg2 == 0) style = 1;
     }
     if (y == this.mMasuCnt - 2 && x == 0) {
-      for (loop = y, flg1 = 0, flg2 = 0; loop > 0; loop--) {
+      for (loop = y, flg1 = 0, flg2 = 0; loop >= 0; loop--) {
         if (this.getMasuSts(loop, x) == color) flg1 = 1;
         if (
           flg1 == 1 &&
@@ -1495,7 +1495,7 @@ class Reversi {
     if (y == this.mMasuCnt - 2 && x == 1) {
       for (
         loop = y, loop2 = x, flg1 = 0, flg2 = 0;
-        loop > 0;
+        loop >= 0;
         loop--, loop2++
       ) {
         if (this.getMasuSts(loop, loop2) == color) flg1 = 1;
@@ -1514,7 +1514,7 @@ class Reversi {
       if (flg1 == 1 && flg2 == 0) style = 1;
     }
     if (y == this.mMasuCnt - 2 && x == this.mMasuCnt - 1) {
-      for (loop = y, flg1 = 0, flg2 = 0; loop > 0; loop--) {
+      for (loop = y, flg1 = 0, flg2 = 0; loop >= 0; loop--) {
         if (this.getMasuSts(loop, x) == color) flg1 = 1;
         if (
           flg1 == 1 &&
@@ -1531,7 +1531,7 @@ class Reversi {
       if (flg1 == 1 && flg2 == 0) style = 1;
     }
     if (y == this.mMasuCnt - 1 && x == this.mMasuCnt - 2) {
-      for (loop = x, flg1 = 0, flg2 = 0; loop > 0; loop--) {
+      for (loop = x, flg1 = 0, flg2 = 0; loop >= 0; loop--) {
         if (this.getMasuSts(y, loop) == color) flg1 = 1;
         if (
           flg1 == 1 &&
@@ -1550,7 +1550,7 @@ class Reversi {
     if (y == this.mMasuCnt - 2 && x == this.mMasuCnt - 2) {
       for (
         loop = y, loop2 = x, flg1 = 0, flg2 = 0;
-        loop > 0;
+        loop >= 0;
         loop--, loop2--
       ) {
         if (this.getMasuSts(loop, loop2) == color) flg1 = 1;
