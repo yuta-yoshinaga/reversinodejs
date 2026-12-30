@@ -1,0 +1,4 @@
+# Leave the agent tools and the page copied from reversigo out of the language statistics of GitHub.
+.agents/** linguist-vendored
+.claude/** linguist-vendored
+public/** linguist-vendored
