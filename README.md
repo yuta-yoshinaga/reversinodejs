@@ -69,10 +69,7 @@ npm start
 
 ほかのコマンドと開発の決まりは [CLAUDE.md](CLAUDE.md) にあります。変更は `develop` 向けの Pull Request で送ってください。
 
-| ブランチ | 反映先 |
-|---|---|
-| `develop` | [開発環境](https://reversinodejs-dev.onrender.com/) |
-| `master` | [本番環境](https://reversinodejs.onrender.com/)。[Release](https://github.com/yuta-yoshinaga/reversinodejs/releases) も作られます |
+`master` にマージすると[本番環境](https://reversinodejs.onrender.com/)に反映され、[Release](https://github.com/yuta-yoshinaga/reversinodejs/releases) も作られます。
 
 ## ライセンス
 
