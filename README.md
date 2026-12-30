@@ -39,7 +39,7 @@ npm start
 
 ## 仕組み
 
-ブラウザは、押されたマスの座標をサーバーに送ります。サーバーは石を置けるかを判定し、CPU の手まで進めて、描画の指示を JSON で返します。対局はサーバーのメモリ上のセッションに保存します。サーバーが止まってセッションが消えたときは、Cookie に保存した設定と手順から対局を作り直します。
+ブラウザは、押されたマスの座標をサーバーに送ります。サーバーは石を置けるかを判定し、CPU の手まで進めて、描画の指示を JSON で返します。対局はサーバーのメモリ上のセッションに保存します。サーバーが止まるか、30 分使わずにいてセッションが消えたときは、Cookie に保存した設定と手順から対局を作り直します。
 
 | 場所 | 役割 |
 |---|---|
@@ -55,7 +55,9 @@ npm start
 
 同じリバーシを、ほかの言語でも作っています。
 
-[Go](https://github.com/yuta-yoshinaga/reversigo) ／ [Ruby](https://github.com/yuta-yoshinaga/reversiruby) ／ [PHP](https://github.com/yuta-yoshinaga/reversiphp) ／ [Python](https://github.com/yuta-yoshinaga/ReversiPython) ／ [Java](https://github.com/yuta-yoshinaga/reversijava) ／ [ASP.NET Core](https://github.com/yuta-yoshinaga/ReversiAspDotNetCore)
+[Go](https://github.com/yuta-yoshinaga/reversigo) ／ [Ruby](https://github.com/yuta-yoshinaga/reversiruby) ／ [PHP](https://github.com/yuta-yoshinaga/reversiphp) ／ [Python](https://github.com/yuta-yoshinaga/ReversiPython) ／ [Java](https://github.com/yuta-yoshinaga/reversijava) ／ [Spring Boot](https://github.com/yuta-yoshinaga/reversispring) ／ [ASP.NET Core](https://github.com/yuta-yoshinaga/ReversiAspDotNetCore)
+
+4 色で遊ぶリバーシもあります。[Java](https://github.com/yuta-yoshinaga/reversi4colorjava) ／ [PHP](https://github.com/yuta-yoshinaga/reversi4colorphp)
 
 ## 開発
 
