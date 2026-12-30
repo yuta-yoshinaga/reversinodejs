@@ -3,12 +3,14 @@ const session = require("express-session");
 const nodeCrypto = require("crypto");
 const app = express();
 const port = process.env.PORT || 3000;
+app.disable("x-powered-by");
 
 // Render terminates HTTPS at its proxy.
 app.set("trust proxy", 1);
 
 // MemoryStore sessions are cleared on restart, so a generated secret is safe when SESSION_SECRET is unset.
 const sessionSecret = process.env.SESSION_SECRET || nodeCrypto.randomBytes(32).toString("hex");
+const store = new session.MemoryStore();
 
 import ReversiPlay = require("./ReversiPlay");
 import ReversiSetting = require("./ReversiSetting");
@@ -28,13 +30,18 @@ const sess = {
   secret: sessionSecret,
   resave: false,
   saveUninitialized: false,
+  rolling: true,
+  store,
   cookie: {
     httpOnly: true,
     secure: "auto",
     sameSite: "lax",
-    maxage: 1000 * 60 * 30,
+    maxAge: 1000 * 60 * 30,
   },
 };
+
+// MemoryStore.all() removes expired sessions while listing them.
+setInterval(() => store.all(() => {}), 5 * 60 * 1000).unref();
 
 const refuseCrossOrigin = (req, res, next) => {
   const fetchSite = req.get("sec-fetch-site");
@@ -60,6 +67,11 @@ const refuseCrossOrigin = (req, res, next) => {
   return res.status(403).type("text").send("Forbidden");
 };
 
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "same-origin");
+  next();
+});
 app.use(express.static("public"));
 app.post("/FrontController", refuseCrossOrigin);
 app.use(express.json());
