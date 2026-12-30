@@ -22,12 +22,12 @@ function freePort() {
   });
 }
 
-async function startServer(env = {}) {
+async function startServer(env = {}, nodeArgs = [], stdio = 'pipe') {
   const port = await freePort();
   base = `http://127.0.0.1:${port}`;
   const childEnv = { ...process.env };
   delete childEnv.SESSION_SECRET;
-  server = spawn(process.execPath, ['dist/index.js'], { cwd: ROOT, env: { ...childEnv, ...env, PORT: String(port) } });
+  server = spawn(process.execPath, [...nodeArgs, 'dist/index.js'], { cwd: ROOT, stdio, env: { ...childEnv, ...env, PORT: String(port) } });
   await new Promise((resolve, reject) => {
     let output = '';
     const timer = setTimeout(() => reject(new Error(`no start within 10 s: ${output}`)), 10000);
@@ -89,7 +89,8 @@ test('a cookie signed with a guessed secret is not accepted', async () => {
   await startServer();
   const started = await send({ func: 'setSetting', para: TWO_PLAYERS });
   const authentic = await send({ func: 'reversiPlay', y: 2, x: 4 }, started.cookie);
-  assert.equal(authentic.setCookie, undefined);
+  // The same session; only its time limit is new.
+  assert.equal(authentic.setCookie, started.cookie);
 
   const { sid } = cookieParts(started.cookie);
   // White could play here in the real game.
@@ -474,4 +475,84 @@ test('fails to start on a port that is in use', async () => {
   assert.equal(code, 1);
   assert.match(output, /EADDRINUSE/);
   assert.doesNotMatch(output, /listening on port/);
+});
+
+// Runs in the server before its own code: a clock that moves only on request, and a look at the stored sessions.
+const CLOCK = `
+import { mock } from 'node:test';
+import { createRequire } from 'node:module';
+const { MemoryStore } = createRequire(process.cwd() + '/')('express-session');
+const set = MemoryStore.prototype.set;
+let store;
+MemoryStore.prototype.set = function (...args) { store = this; return set.apply(this, args); };
+mock.timers.enable({ apis: ['Date', 'setInterval'], now: Date.now() });
+process.on('message', (ms) => {
+  mock.timers.tick(ms);
+  process.send(Object.keys(store.sessions).length);
+});
+process.channel.unref();
+`;
+const MINUTE = 60 * 1000;
+
+const startServerWithClock = () =>
+  startServer({}, ['--import', `data:text/javascript,${encodeURIComponent(CLOCK)}`], ['pipe', 'pipe', 'pipe', 'ipc']);
+
+// Moves the clock of the server and answers how many sessions it still stores.
+function pass(ms) {
+  return new Promise((resolve) => {
+    server.once('message', resolve);
+    server.send(ms);
+  });
+}
+
+const sessionCookie = (response) => response.headers.getSetCookie().find((value) => value.startsWith('connect.sid='));
+
+test('a session that nobody uses for 30 minutes leaves the memory, and its game goes on', async () => {
+  await startServerWithClock();
+  const started = await post({ func: 'setSetting', para: TWO_PLAYERS });
+  const cookie = started.headers.getSetCookie().map((value) => value.split(';')[0]).join('; ');
+  assert.match(cookie, /reversi-game=/);
+
+  assert.equal(await pass(29 * MINUTE), 1, 'kept while it is valid');
+  assert.equal(await pass(7 * MINUTE), 0, 'removed without a request that reads it');
+
+  const redrawn = await post({ func: 'redraw' }, { cookie });
+  assert.equal(redrawn.status, 200);
+  assert.deepEqual(discs(await redrawn.json()), discs(await started.json()));
+});
+
+test('every command gives the session and its cookie another 30 minutes', async () => {
+  await startServerWithClock();
+  const started = sessionCookie(await post({ func: 'setSetting', para: TWO_PLAYERS }));
+  const cookie = started.split(';')[0];
+  const until = (value) => Date.parse(value.match(/Expires=([^;]+)/)?.[1]);
+  let expires = until(started);
+  assert.ok(expires > 0, 'the cookie has a time limit');
+  // A redraw changes nothing in the session, so nothing else would send the cookie again.
+  for (let i = 1; i <= 3; i++) {
+    assert.equal(await pass(20 * MINUTE), 1);
+    const response = await post({ func: 'redraw' }, { cookie });
+    assert.equal(response.status, 200);
+    const renewed = sessionCookie(response);
+    assert.ok(renewed, `redraw ${i} renews the cookie`);
+    assert.ok(until(renewed) - expires >= 19 * MINUTE, `redraw ${i} moves the time limit`);
+    expires = until(renewed);
+  }
+});
+
+test('every response has the protective headers and does not name Express', async () => {
+  await startServer();
+  const responses = {
+    page: await fetch(`${base}/`),
+    script: await fetch(`${base}/js/func.js`),
+    command: await post({ func: 'setSetting', para: TWO_PLAYERS }),
+    refused: await fetch(`${base}/FrontController`, { method: 'POST', headers: { origin: 'https://example.com' } }),
+    missing: await fetch(`${base}/missing`),
+  };
+  assert.deepEqual(Object.values(responses).map((response) => response.status), [200, 200, 200, 403, 404]);
+  for (const [name, response] of Object.entries(responses)) {
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff', name);
+    assert.equal(response.headers.get('referrer-policy'), 'same-origin', name);
+    assert.equal(response.headers.get('x-powered-by'), null, name);
+  }
 });
