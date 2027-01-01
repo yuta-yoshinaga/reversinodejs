@@ -1,4 +1,5 @@
 node_modules/
+reversigo/
 dist/
 __pycache__/
 .claude/settings.local.json

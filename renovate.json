@@ -1,13 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommitTypeAll(chore)"],
+  "extends": ["github>yuta-yoshinaga/repo-standards", ":semanticCommitTypeAll(chore)"],
   "baseBranchPatterns": ["develop"],
-  "timezone": "Asia/Tokyo",
-  "schedule": ["* 0-8 * * 1"],
-  "minimumReleaseAge": "7 days",
-  "internalChecksFilter": "strict",
   "automerge": false,
-  "vulnerabilityAlerts": { "enabled": false },
   "constraints": { "npm": "^11.0.0" },
   "packageRules": [
     {
