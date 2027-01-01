@@ -6,6 +6,20 @@ body{
     margin: auto;
 }
 
+/* The board, the lines below it and the messages share the screen exactly, so the themes do not choose
+   the size of the text. */
+.reversi_field,
+.game_msgs,
+.modal {
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.game_msg .btn,
+.modal .btn {
+    font-size: 14px;
+}
+
 .square-wrapper {
     position: relative;
     width: 12.5%;
@@ -39,6 +53,16 @@ body{
 
 .stone_black {
     background-color: #000;
+    transition: all 500ms 0s ease;
+}
+
+.stone_blue {
+    background-color: #00f;
+    transition: all 500ms 0s ease;
+}
+
+.stone_red {
+    background-color: #f00;
     transition: all 500ms 0s ease;
 }
 
@@ -109,7 +133,7 @@ body{
 
 .game_msg {
     margin-bottom: 6px;
-    padding: 8px 16px;
+    padding: 8px;
     color: #fff;
     text-align: center;
     white-space: pre-line;
@@ -121,16 +145,33 @@ body{
     pointer-events: auto;
 }
 
-.game_msg .close {
-    margin-left: 8px;
-    color: #fff;
-    text-shadow: none;
+/* A cross in the color of the text. That of some themes can hardly be seen on their own dialogs. */
+.game_msgs .game_msg .btn-close,
+.modal .modal-header .btn-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
+    background: none;
+    filter: none;
     opacity: 0.8;
 }
 
-.game_msg .close:hover,
-.game_msg .close:focus {
-    color: #fff;
+.game_msgs .game_msg .btn-close::before,
+.modal .modal-header .btn-close::before {
+    font-size: 24px;
+    content: "\00d7";
+}
+
+.game_msgs .game_msg .btn-close {
+    float: right;
+    margin-left: 8px;
+}
+
+.game_msgs .game_msg .btn-close:hover,
+.game_msgs .game_msg .btn-close:focus,
+.modal .modal-header .btn-close:hover,
+.modal .modal-header .btn-close:focus {
     opacity: 1;
 }
 
@@ -146,6 +187,12 @@ body{
 .cur_col_msg,
 .cur_sts_msg {
     white-space: nowrap;
+}
+
+.cur_sts_msg.four_players {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    column-gap: 12px;
 }
 
 .game_buttons {
@@ -177,14 +224,14 @@ body{
 
 /* The browser's own colors would follow dark mode, and nothing else on the page does. */
 .minicolor {
+    color: #000;
     background-color: #fff;
     border-color: #767676;
 }
 
-/* Rows of settings start at the same height, also when one of them needs two lines. */
-#appMenuModal .modal-body {
-    display: flex;
-    flex-wrap: wrap;
+#appMenuModal,
+#recordModal {
+    --bs-modal-width: 600px;
 }
 
 /* The buttons stay in sight while the settings scroll below them. */
@@ -193,6 +240,11 @@ body{
     bottom: 0;
     z-index: 10; /* above the color samples, below the color picker */
     background-color: inherit;
+}
+
+/* Buttons that need a second line stay on the right. */
+.modal-footer > div {
+    text-align: right;
 }
 
 #appMenuModal {

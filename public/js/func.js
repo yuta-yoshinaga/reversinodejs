@@ -9,6 +9,7 @@ var siteOptions = {
     headers: {}, // headers for each command
     para: 'json', // how settings are sent (json: a JSON string, fields: form fields)
     dialect: 'current', // the names in replies and settings (current, legacy)
+    players: 2, // 2 or 4
     features: ['resume', 'redraw', 'undo', 'changeSettings', 'Moves', 'GameResult', 'Type3'] // what the server supports
 };
 
@@ -52,13 +53,35 @@ var Reversi = {
         if (options && options.dialect == 'legacy') siteOptions.features = [];
         $.extend(siteOptions, options);
         $(element).html(REVERSI_MARKUP);
-        if (!can('Type3')) $('#mType input[value="3"]').parent().remove();
+        if (siteOptions.players == 4) {
+            $('label[for="mMode-1"]').text('四人');
+            $('#mPlayer > div').first().text('あなたの石');
+            $('#mPlayer [role="radiogroup"]').attr('aria-label', 'あなたの石').empty();
+            for (var player = 1; player <= 4; player++) {
+                $('#mPlayer [role="radiogroup"]').append('<input type="radio" class="btn-check" name="mPlayer" id="mPlayer-' + player + '" autocomplete="off" value="' + player + '"><label class="btn btn-info btn-sm" for="mPlayer-' + player + '">プレイヤー' + player + '</label>');
+            }
+            $('#mPlayerColor2').after(playerColorMarkup(3), playerColorMarkup(4));
+        }
+        if (!can('Type3')) $('#mType-3, label[for="mType-3"]').remove();
         if (!can('Moves')) $('#mRecord').prevAll().remove();
         if (!can('GameResult')) $('#mRecord').prev('hr').addBack().nextAll().addBack().remove();
         $(startPage);
         $(window).on('load', set_masu_size_squer);
     }
 };
+
+// The defaults of the colors that only a game of four players has.
+var FOUR_PLAYER_COLORS = { PlayerColor3: '#0000ff', PlayerColor4: '#ff0000' };
+
+// players returns the numbers of the players.
+function players() {
+    return siteOptions.players == 4 ? [1, 2, 3, 4] : [1, 2];
+}
+
+function playerColorMarkup(player) {
+    var color = FOUR_PLAYER_COLORS['PlayerColor' + player];
+    return '<div class="appMenuGrp col-6 col-md-4" id="mPlayerColor' + player + '"><div>プレイヤー' + player + 'の石の色</div><hr><div><input id="playerColor' + player + '" type="text" class="minicolor" aria-label="プレイヤー' + player + 'の石の色" data-control="wheel" value="' + color + '" style="height:34px;"></div><hr></div>';
+}
 
 function startPage() {
     var sending = false; // waiting for a reply
@@ -383,11 +406,14 @@ function startPage() {
     // storage.clear();
     var lReversiSetting = storedSetting();
     if (lReversiSetting != null) reversiSetting = savedSetting(lReversiSetting);
-    else storeSettings(reversiSetting);
+    else {
+        setColors(reversiSetting, {}, reversiSetting);
+        storeSettings(reversiSetting);
+    }
     set_menu_ui(reversiSetting);
     set_theme(reversiSetting.Theme);
     showRecord();
-    $('.game_msgs').on('click', '.close', function() {
+    $('.game_msgs').on('click', '.btn-close', function() {
         $(this).parent().remove();
     }).on('click', '.again', function() {
         $('.square-wrapper[tabindex="0"]').focus(); // the button goes away
@@ -399,7 +425,7 @@ function startPage() {
     function playing() {
         // Until the first reply arrives, there may be a game to continue.
         if (!gameReady) return startCommand == "resume";
-        return !resultCounted && $('.stone_black, .stone_white').length > 4;
+        return !resultCounted && $('.stone_black, .stone_white, .stone_blue, .stone_red').length > players().length * players().length;
     }
     $('.reversi_field').on('click', '.square-wrapper', function() {
         var curX = $(this).data('x');
@@ -444,28 +470,23 @@ function startPage() {
         else newGame();
     });
     $('#resetModal').on('shown.bs.modal', function() {
-        $(this).find('.btn-default').focus();
+        $(this).find('.btn-secondary').focus();
     }).on('hidden.bs.modal', function() {
         $('.reset').focus();
     }).on('click', '.btn-primary', newGame);
     // chosenSetting returns the values chosen in the dialog.
     function chosenSetting() {
         var setting = $.extend({}, reversiSetting);
-        setting.Mode = Number($("#mMode .active input").val());
-        setting.Type = Number($("#mType .active input").val());
-        setting.Player = Number($("#mPlayer .active input").val());
-        setting.Assist = Number($("#mAssist .active input").val());
-        setting.GameSpd = Number($("#mGameSpd .active input").val());
-        setting.EndAnim = Number($("#mEndAnim .active input").val());
-        setting.MasuCntMenu = Number($("#mMasuCntMenu .active input").val());
+        MENU_SETTINGS.forEach(function(key) {
+            var value = $('#m' + key + ' input:checked').val();
+            setting[key] = key == 'Theme' ? value : Number(value);
+        });
         setDerived(setting);
-        setting.Theme = $("#mTheme .active input").val();
-        setColors(setting, {
-            PlayerColor1: $('#mPlayerColor1 input').val(),
-            PlayerColor2: $('#mPlayerColor2 input').val(),
-            BackGroundColor: $('#mBackGroundColor input').val(),
-            BorderColor: $('#mBorderColor input').val()
-        }, reversiSetting);
+        var colors = {};
+        colorNames().forEach(function(name) {
+            colors[name] = $('#m' + name + ' input').val();
+        });
+        setColors(setting, colors, reversiSetting);
         return setting;
     }
 
@@ -519,7 +540,9 @@ function startPage() {
     });
     $('#appMenuModal').on('click', '.btn-warning', function() {
         // The defaults have no effect until they are applied.
-        set_menu_ui(new ReversiSetting());
+        var setting = new ReversiSetting();
+        setColors(setting, {}, setting);
+        set_menu_ui(setting);
     });
     $('#appMenuModal').on('hidden.bs.modal', function() {
         // Closing without applying brings back the current settings.
@@ -593,28 +616,22 @@ function cnvRgbToHex(r, g, b) {
     return hex;
 }
 
+// The settings that the dialog offers as radio buttons, in the groups mMode and so on.
+var MENU_SETTINGS = ['Mode', 'Type', 'Player', 'Assist', 'GameSpd', 'EndAnim', 'MasuCntMenu', 'Theme'];
+
+// Themes that Bootswatch has renamed. The old names can be in stored settings.
+var RENAMED_THEMES = { Paper: 'Materia', Readable: 'Litera' };
+
 function set_menu_ui(setting) {
-    $('#appMenuModal .appMenuGrp label').each(function() {
-        $(this).removeClass('active');
+    MENU_SETTINGS.forEach(function(key) {
+        // The browser clears the old value. Clearing it here as well leaves the new label without its color in Safari.
+        $('#m' + key + ' input').filter(function() {
+            return this.value === String(setting[key]);
+        }).prop('checked', true);
     });
-    var ele;
-    ele = $('#mMode input[value="' + Number(setting.Mode) + '"]').parent().addClass('active');
-    ele = $('#mType input[value="' + Number(setting.Type) + '"]').parent().addClass('active');
-    ele = $('#mPlayer input[value="' + Number(setting.Player) + '"]').parent().addClass('active');
-    ele = $('#mAssist input[value="' + Number(setting.Assist) + '"]').parent().addClass('active');
-    ele = $('#mGameSpd input[value="' + Number(setting.GameSpd) + '"]').parent().addClass('active');
-    ele = $('#mEndAnim input[value="' + Number(setting.EndAnim) + '"]').parent().addClass('active');
-    ele = $('#mMasuCntMenu input[value="' + Number(setting.MasuCntMenu) + '"]').parent().addClass('active');
-    ele = $('#mTheme input[value="' + setting.Theme + '"]').parent().addClass('active');
-    $('#appMenuModal .appMenuGrp .active input').prop('checked', true);
-    ele = $('#mPlayerColor1 input').attr('value', setting.PlayerColor1);
-    ele = $('#mPlayerColor1 input').minicolors('value', setting.PlayerColor1);
-    ele = $('#mPlayerColor2 input').attr('value', setting.PlayerColor2);
-    ele = $('#mPlayerColor2 input').minicolors('value', setting.PlayerColor2);
-    ele = $('#mBackGroundColor input').attr('value', setting.BackGroundColor);
-    ele = $('#mBackGroundColor input').minicolors('value', setting.BackGroundColor);
-    ele = $('#mBorderColor input').attr('value', setting.BorderColor);
-    ele = $('#mBorderColor input').minicolors('value', setting.BorderColor);
+    colorNames().forEach(function(name) {
+        $('#m' + name + ' input').attr('value', setting[name]).minicolors('value', setting[name]);
+    });
 }
 
 function storeSettings(setting) {
@@ -637,7 +654,8 @@ function savedSetting(text) {
         // unreadable settings become the defaults
     }
     saved = saved || {};
-    ['Mode', 'Type', 'Player', 'Assist', 'GameSpd', 'EndAnim', 'MasuCntMenu', 'Theme'].forEach(function(key) {
+    if (typeof saved.Theme == 'string') saved.Theme = RENAMED_THEMES[saved.Theme] || saved.Theme;
+    MENU_SETTINGS.forEach(function(key) {
         $('#m' + key + ' input').each(function() {
             var value = key == 'Theme' ? this.value : Number(this.value);
             if (saved[key] === value) setting[key] = value;
@@ -692,11 +710,18 @@ function liveSettings(s) {
     return [s.Assist, s.GameSpd, s.EndAnim].join();
 }
 
+// colorNames returns the names of the settings that are colors.
+function colorNames() {
+    return players().map(function(player) {
+        return 'PlayerColor' + player;
+    }).concat('BackGroundColor', 'BorderColor');
+}
+
 // setColors sets the colors, and takes the one of fallback for a value that is no color.
 function setColors(setting, colors, fallback) {
-    ['PlayerColor1', 'PlayerColor2', 'BackGroundColor', 'BorderColor'].forEach(function(key) {
+    colorNames().forEach(function(key) {
         var valid = typeof colors[key] == 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(colors[key]);
-        setting[key] = valid ? colors[key] : fallback[key];
+        setting[key] = valid ? colors[key] : fallback[key] || FOUR_PLAYER_COLORS[key];
     });
 }
 
@@ -708,7 +733,7 @@ function set_theme(theme) {
 function set_masu_size_squer() {
     var devHeight = $(window).height();
     var devWidth = $(window).width();
-    var messageHeight = 100; // the texts and buttons below the board
+    var messageHeight = siteOptions.players == 4 ? 120 : 100; // the texts and buttons below the board
     var sideMargin = 10;
     var masuSize;
     var viewSize;
@@ -760,8 +785,8 @@ function appInit() {
     $('.reversi_field').append('<div class="cur_sts_msg"><\/div>');
     var buttons = $('<div class="game_buttons"><\/div>').appendTo('.reversi_field');
     buttons.append('<button type="button" class="btn btn-primary btn-sm reset">リセット<\/button>');
-    buttons.append('<button type="button" class="btn btn-info btn-sm setting" data-toggle="modal" data-target="#appMenuModal">設定<\/button>');
-    if (can('Moves') || can('GameResult')) buttons.append('<button type="button" class="btn btn-info btn-sm record" data-toggle="modal" data-target="#recordModal">記録<\/button>');
+    buttons.append('<button type="button" class="btn btn-info btn-sm setting" data-bs-toggle="modal" data-bs-target="#appMenuModal">設定<\/button>');
+    if (can('Moves') || can('GameResult')) buttons.append('<button type="button" class="btn btn-info btn-sm record" data-bs-toggle="modal" data-bs-target="#recordModal">記録<\/button>');
     if (can('undo') && can('Moves')) buttons.append('<button type="button" class="btn btn-info btn-sm undo" disabled>待った<\/button>');
     showMoves('');
     drawAll();
@@ -796,16 +821,18 @@ function viewMsgDlg(title, msg, duration) {
     if (duration) {
         setTimeout(function() { ele.remove(); }, duration);
     } else {
-        ele.addClass('keep').prepend('<button type="button" class="close" aria-label="閉じる">&times;<\/button>');
+        ele.addClass('keep').prepend('<button type="button" class="btn-close" aria-label="閉じる"><\/button>');
     }
     return ele.appendTo('.game_msgs');
 }
 
 // showPlayers shows a text with the stone of the player before each player's name.
 function showPlayers(ele, text) {
-    ele.empty().append(text.split(/(?=プレイヤー[12])/).map(function(part) {
-        var player = part.match(/^プレイヤー([12])/);
-        return player ? [stoneOf(player[1])[0], document.createTextNode(part)] : document.createTextNode(part);
+    ele.empty().append(text.split(new RegExp('(?=プレイヤー[' + players().join('') + '])')).map(function(part) {
+        var player = part.match(/^プレイヤー([1-4])/);
+        if (!player) return document.createTextNode(part);
+        var shown = [stoneOf(player[1])[0], document.createTextNode(part)];
+        return siteOptions.players == 4 ? $('<span><\/span>').append(shown)[0] : shown;
     }).flat());
 }
 
@@ -841,7 +868,7 @@ function showMoves(text) {
     $('#recordModal .moves').empty().append(moves.map(function(move) {
         var player = Number(move.charAt(0));
         if (!player) return $('<li class="unknown"><\/li>').text('ここまでの手は残っていません');
-        return $('<li><\/li>').append(stoneOf(player), $('<span class="sr-only"><\/span>').text('プレイヤー' + player + ' '), move.slice(1));
+        return $('<li><\/li>').append(stoneOf(player), $('<span class="visually-hidden"><\/span>').text('プレイヤー' + player + ' '), move.slice(1));
     }));
 }
 
@@ -897,7 +924,7 @@ function recordText(level) {
 function showRecord() {
     var levels = can('Type3') ? [0, 1, 3, 2] : [0, 1, 2]; // the weakest first
     $('#mRecord ul').empty().append(levels.map(function(level) {
-        return $('<li><\/li>').text(recordText(level));
+        return $('<li class="list-inline-item"><\/li>').text(recordText(level));
     }));
 }
 
@@ -908,19 +935,10 @@ function drawSingle(y, x, sts, bk, text) {
     var state = Number(sts) ? 'プレイヤー' + sts + 'の石' : Number(bk) ? '置けます' : '空き';
     tgtEle.attr('aria-label', squareName(y, x) + ' ' + state);
     // The stone.
-    if (sts == REVERSI_STS_NONE) {
-        tgtEle2.removeClass('stone_white');
-        tgtEle2.removeClass('stone_black');
-        tgtEle2.css('background-color', 'transparent');
-    } else if (sts == REVERSI_STS_BLACK) {
-        tgtEle2.removeClass('stone_white');
-        tgtEle2.addClass('stone_black');
-        tgtEle2.css('background-color', reversiSetting.PlayerColor1);
-    } else if (sts == REVERSI_STS_WHITE) {
-        tgtEle2.addClass('stone_white');
-        tgtEle2.removeClass('stone_black');
-        tgtEle2.css('background-color', reversiSetting.PlayerColor2);
-    }
+    var stoneClasses = ['', 'stone_black', 'stone_white', 'stone_blue', 'stone_red'];
+    tgtEle2.removeClass('stone_black stone_white stone_blue stone_red');
+    if (Number(sts)) tgtEle2.addClass(stoneClasses[Number(sts)]);
+    tgtEle2.css('background-color', Number(sts) ? reversiSetting['PlayerColor' + sts] : 'transparent');
     // The square.
     var bkCol = reversiSetting.BackGroundColor;
     if (bk == 1) {
@@ -978,4 +996,6 @@ function curColMsg(text) {
 
 function curStsMsg(text) {
     showPlayers($('.cur_sts_msg'), text);
+    // Four scores are too long for one line on a phone.
+    if (siteOptions.players == 4) $('.cur_sts_msg').addClass('four_players');
 }
