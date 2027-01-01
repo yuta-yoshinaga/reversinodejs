@@ -1,0 +1,28 @@
+name: Verify Deploy
+
+# Check production after master pushes and daily in case an older build answers later.
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: '17 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-deploy-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify production
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Compare against master and include older site commits.
+      - name: Compare the running commit with master
+        run: scripts/verify-deploy.sh https://reversinodejs.onrender.com "$(git rev-parse origin/master)"

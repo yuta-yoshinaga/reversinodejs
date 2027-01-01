@@ -27,6 +27,7 @@ async function startServer(env = {}, nodeArgs = [], stdio = 'pipe') {
   base = `http://127.0.0.1:${port}`;
   const childEnv = { ...process.env };
   delete childEnv.SESSION_SECRET;
+  delete childEnv.RENDER_GIT_COMMIT;
   server = spawn(process.execPath, [...nodeArgs, 'dist/index.js'], { cwd: ROOT, stdio, env: { ...childEnv, ...env, PORT: String(port) } });
   await new Promise((resolve, reject) => {
     let output = '';
@@ -117,6 +118,32 @@ test('serves the page', async () => {
   const response = await fetch(`${base}/`);
   assert.equal(response.status, 200);
   assert.match(await response.text(), /<html/i);
+});
+
+test('serves the Render commit without creating cookies', async () => {
+  await startServer({ RENDER_GIT_COMMIT: '0123456789abcdef' });
+  const response = await fetch(`${base}/version`);
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), '0123456789abcdef\n');
+  assert.equal(response.headers.get('content-type'), 'text/plain; charset=utf-8');
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(response.headers.get('referrer-policy'), 'same-origin');
+  assert.deepEqual(response.headers.getSetCookie(), []);
+});
+
+test('serves unknown when the Render commit is unset', async () => {
+  await startServer();
+  const response = await fetch(`${base}/version`);
+  assert.equal(await response.text(), 'unknown\n');
+  assert.deepEqual(response.headers.getSetCookie(), []);
+});
+
+test('serves unknown when the Render commit is empty', async () => {
+  await startServer({ RENDER_GIT_COMMIT: '' });
+  const response = await fetch(`${base}/version`);
+  assert.equal(await response.text(), 'unknown\n');
+  assert.deepEqual(response.headers.getSetCookie(), []);
 });
 
 test('starts a game and keeps it in the session', async () => {
