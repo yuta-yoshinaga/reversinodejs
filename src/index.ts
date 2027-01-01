@@ -72,6 +72,10 @@ app.use((_req, res, next) => {
   res.setHeader("Referrer-Policy", "same-origin");
   next();
 });
+app.get("/version", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.type("text/plain; charset=utf-8").send(`${process.env.RENDER_GIT_COMMIT || "unknown"}\n`);
+});
 app.use(express.static("public"));
 app.post("/FrontController", refuseCrossOrigin);
 app.use(express.json());
