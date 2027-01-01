@@ -71,7 +71,7 @@ Lint runs Biome only; it does not format code. Rules disabled in `biome.json` ar
 
 Hooks in `.claude/hooks/`: `bulk-add-guard`, `git-restore-guard`, `proc-kill-guard`, `unquoted-heredoc-backtick-guard`, `worktree-branch-guard`, `commit-sanity`, and `npm-gate`. `npm-gate` runs lint, typecheck and test in parallel on commit, and checks for conflict markers in a one-line `git add && git commit` command. `git commit -a`, `-p`, and `<path>` are blocked; run `git add <file>` first.
 
-Shared hooks here are copies of the versions in `go_trumpcards`. Make shared hook changes there, then update this repository with `scripts/shared-hooks.sh sync <SHA>`; CI checks the copies. The shared file list is `.claude/hooks/shared-hooks.manifest`. `npm-gate` is specific to this repository.
+Shared hooks here are copies of the versions in `repo-standards`. Make shared hook changes there, then update this repository with `scripts/shared-hooks.sh sync <SHA>`; CI checks the copies. The shared file list is `.claude/hooks/shared-hooks.manifest`. `npm-gate` is specific to this repository.
 
 Hooks run before a command is approved, so start Python with `-I`, and in another repository do not run git commands that read the work tree (`status`, `diff`, `ls-files`): they start the program in its `core.fsmonitor`. `.agents/hooks/git-safety-guard` and `git-restore-guard` share the shell parser `.claude/hooks/lib/shell_segments.py`.
 
