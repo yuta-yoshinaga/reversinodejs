@@ -51,7 +51,7 @@ npm start
 
 クラスの説明は [API ドキュメント](https://yuta-yoshinaga.github.io/reversinodejs/) で読めます。`develop` にマージするたびに更新されます。
 
-## ほかの言語の版
+## ほかの版
 
 同じリバーシを、ほかの言語でも作っています。
 
