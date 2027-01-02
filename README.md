@@ -79,6 +79,16 @@ PC に入れて遊ぶアプリもあります。
 
 `master` にマージすると[本番環境](https://reversinodejs.onrender.com/)に反映され、[Release](https://github.com/yuta-yoshinaga/reversinodejs/releases) も作られます。
 
+## コントリビューション
+
+コントリビューション歓迎です！手順は [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。
+
+1. Fork する
+2. `develop` からブランチを作る (`git switch -c feat/amazing-feature`)
+3. コミットする (`git commit -m 'feat: add amazing feature'`)
+4. push する (`git push origin feat/amazing-feature`)
+5. `develop` へ Pull Request を送る
+
 ## ライセンス
 
 [MIT](LICENSE)
